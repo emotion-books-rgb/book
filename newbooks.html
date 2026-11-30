@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>신간 소개 - 서대문교회 작은도서관</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* ===== 신간 소개 페이지 전용 ===== */
+    .nb-hero {
+      background: linear-gradient(135deg, #3a5a3a, #5a8a5a);
+      color: white;
+      text-align: center;
+      padding: 40px 20px 32px;
+    }
+    .nb-hero h1 { font-size: 1.7rem; margin-bottom: 8px; }
+    .nb-hero p  { opacity: 0.85; font-size: 0.95rem; }
+
+    .nb-container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 32px 20px 60px;
+    }
+
+    /* ===== 책 카드 ===== */
+    .nb-list { display: flex; flex-direction: column; gap: 28px; }
+
+    .nb-card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      display: flex;
+      gap: 24px;
+      padding: 24px;
+      position: relative;
+      transition: box-shadow 0.2s;
+    }
+    .nb-card:hover { box-shadow: 0 6px 24px rgba(0,0,0,0.13); }
+
+    .nb-new-badge {
+      position: absolute;
+      top: 16px; right: 16px;
+      background: #3a5a3a;
+      color: white;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      letter-spacing: 1px;
+    }
+
+    /* 표지 */
+    .nb-cover {
+      flex-shrink: 0;
+      width: 110px;
+      height: 155px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #e8f0e8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nb-cover img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+    }
+    .nb-cover-placeholder {
+      font-size: 2.4rem;
+      color: #3a5a3a;
+      opacity: 0.5;
+    }
+
+    /* 정보 */
+    .nb-info { flex: 1; min-width: 0; }
+    .nb-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #2d2d2d;
+      margin-bottom: 4px;
+      line-height: 1.4;
+    }
+    .nb-meta {
+      font-size: 0.88rem;
+      color: #777;
+      margin-bottom: 10px;
+    }
+    .nb-meta span + span::before { content: ' · '; }
+
+    .nb-desc {
+      font-size: 0.9rem;
+      color: #555;
+      line-height: 1.65;
+      margin-bottom: 14px;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .nb-tags { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .nb-tag {
+      background: #e8f0e8;
+      color: #3a5a3a;
+      font-size: 0.8rem;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+    .nb-avail {
+      font-size: 0.8rem;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+    .nb-avail.ok  { background: #d4edda; color: #2d7a4f; }
+    .nb-avail.out { background: #f8d7da; color: #c0392b; }
+
+    .nb-loan-btn {
+      margin-left: auto;
+      background: #3a5a3a;
+      color: white;
+      border: none;
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+    .nb-loan-btn:hover { background: #2d472d; }
+    .nb-loan-btn:disabled {
+      background: #aaa;
+      cursor: not-allowed;
+    }
+
+    /* 로딩 / 빈 화면 */
+    .nb-loading {
+      text-align: center;
+      padding: 60px 0;
+      color: #888;
+      font-size: 1rem;
+    }
+    .nb-empty {
+      text-align: center;
+      padding: 60px 0;
+      color: #aaa;
+      font-size: 1rem;
+    }
+
+    /* 대출 모달 */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: white;
+      border-radius: 16px;
+      padding: 28px 24px;
+      width: 90%;
+      max-width: 400px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+    .modal-box h3 { font-size: 1.1rem; margin-bottom: 16px; color: #2d2d2d; }
+    .modal-box input {
+      width: 100%;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+      outline: none;
+    }
+    .modal-box input:focus { border-color: #3a5a3a; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 6px; }
+    .btn-cancel {
+      flex: 1; padding: 10px; border: 1px solid #ddd;
+      border-radius: 8px; background: white; cursor: pointer;
+      font-size: 0.9rem; color: #666;
+    }
+    .btn-submit {
+      flex: 2; padding: 10px; border: none;
+      border-radius: 8px; background: #3a5a3a; color: white;
+      font-weight: 700; cursor: pointer; font-size: 0.9rem;
+    }
+    .btn-submit:hover { background: #2d472d; }
+
+    @media (max-width: 600px) {
+      .nb-card { flex-direction: column; gap: 16px; }
+      .nb-cover { width: 90px; height: 128px; }
+      .nb-loan-btn { width: 100%; margin-left: 0; }
+      .nb-tags { justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="logo">📚 서대문교회 작은도서관</div>
+      <nav>
+        <a href="index.html">도서 목록</a>
+        <a href="newbooks.html" class="active">🆕 신간 소개</a>
+        <a href="mybooks.html">내 대출현황</a>
+        <a href="../books/index.html">도서 신청</a>
+        <a href="https://schurch.kr" target="_blank">🏠 서대문교회</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="nb-hero">
+    <h1>🆕 신간 소개</h1>
+    <p>서대문교회 작은도서관에 새로 들어온 책들을 만나보세요</p>
+  </div>
+
+  <div class="nb-container">
+    <div id="nbList" class="nb-list">
+      <div class="nb-loading">📖 도서 정보를 불러오는 중...</div>
+    </div>
+  </div>
+
+  <!-- 대출 신청 모달 -->
+  <div class="modal-overlay" id="loanModal">
+    <div class="modal-box">
+      <h3>📋 대출 신청</h3>
+      <div id="loanBookTitle" style="font-weight:600;margin-bottom:14px;color:#3a5a3a;"></div>
+      <input type="text" id="loanName" placeholder="이름" />
+      <input type="tel" id="loanPhone" placeholder="연락처 (010-0000-0000)" />
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeLoan()">취소</button>
+        <button class="btn-submit" onclick="submitLoan()">신청하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    const SHEET_CSV = `https://docs.google.com/spreadsheets/d/${CONFIG.SHEET_ID}/gviz/tq?tqx=out:csv&sheet=`;
+
+    // 카테고리 코드 → 이름
+    const CAT_MAP = {};
+    CONFIG.CATEGORIES.forEach(c => { CAT_MAP[c.code] = c.name; });
+
+    // ===== 구글 시트에서 신간 도서 가져오기 =====
+    async function fetchNewBooks() {
+      const res = await fetch(SHEET_CSV + encodeURIComponent(CONFIG.SHEETS.BOOKS));
+      const text = await res.text();
+      const books = csvToArray(text);
+      return books.filter(b => {
+        const v = (b['신간'] || '').trim().toLowerCase();
+        return v === 'y' || v === 'yes' || v === '신간' || v === 'true' || v === '✓' || v === '예';
+      });
+    }
+
+    // ===== 카카오 책 검색 (Apps Script 프록시 경유) =====
+    const PROXY = CONFIG.APPS_SCRIPT_URL.replace('/exec', '/exec');
+
+    async function fetchBookInfo(isbn) {
+      try {
+        const isbnClean = (isbn || '').replace(/[-\s]/g, '');
+        if (!isbnClean) return null;
+        const url = `${CONFIG.APPS_SCRIPT_URL}?action=kakaoBook&isbn=${encodeURIComponent(isbnClean)}`;
+        const res = await fetch(url);
+        const json = await res.json();
+        const item = json.data && json.data.documents && json.data.documents[0];
+        if (!item) return null;
+        return {
+          cover: item.thumbnail || null,
+          desc: item.contents || null,
+          url: item.url || null
+        };
+      } catch { return null; }
+    }
+
+    // ===== 렌더링 =====
+    async function render() {
+      const list = document.getElementById('nbList');
+      let books;
+      try {
+        books = await fetchNewBooks();
+      } catch (e) {
+        list.innerHTML = '<div class="nb-empty">도서 정보를 불러올 수 없습니다.</div>';
+        return;
+      }
+
+      if (!books.length) {
+        list.innerHTML = '<div class="nb-empty">현재 등록된 신간이 없습니다.</div>';
+        return;
+      }
+
+      list.innerHTML = '';
+
+      books.forEach((b, idx) => {
+        const card = document.createElement('div');
+        card.className = 'nb-card';
+        card.innerHTML = cardSkeleton(b, idx);
+        list.appendChild(card);
+
+        // 비동기로 책 정보 보완
+        enrichCard(card, b, idx);
+      });
+    }
+
+    function cardSkeleton(b, idx) {
+      const avail = (b['상태'] || '') === '대출가능';
+      const catName = CAT_MAP[b['분류']] || b['분류'] || '';
+      return `
+        <span class="nb-new-badge">NEW</span>
+        <div class="nb-cover" id="cover-${idx}">
+        </div>
+        <div class="nb-info">
+          <div class="nb-title">${b['도서명'] || '제목 없음'}</div>
+          <div class="nb-meta">
+            <span>${b['저자'] || ''}</span>
+            <span>${b['출판사'] || ''}</span>
+            ${b['출판연도'] ? `<span>${b['출판연도']}</span>` : ''}
+          </div>
+          <div class="nb-desc" id="desc-${idx}">책 소개를 불러오는 중...</div>
+          <div class="nb-tags">
+            ${catName ? `<span class="nb-tag">${catName}</span>` : ''}
+            <span class="nb-avail ${avail ? 'ok' : 'out'}">${avail ? '대출 가능' : '대출 중'}</span>
+            <button class="nb-loan-btn" ${avail ? '' : 'disabled'}
+              onclick='openLoan(${JSON.stringify(b).replace(/'/g,"&#39;")})'>
+              ${avail ? '대출 신청' : '대출 중'}
+            </button>
+          </div>
+        </div>`;
+    }
+
+    async function enrichCard(card, b, idx) {
+      const info = await fetchBookInfo(b['isbn'] || b['ISBN']);
+      const descEl = card.querySelector(`#desc-${idx}`);
+      const coverEl = card.querySelector(`#cover-${idx}`);
+
+      if (info && info.cover) {
+        coverEl.innerHTML = `<img src="${info.cover}" alt="표지" onerror="this.parentNode.innerHTML='<span class=nb-cover-placeholder>📖</span>'">`;
+      }
+      if (descEl) {
+        if (info && info.desc) {
+          descEl.innerHTML = info.desc +
+            (info.url ? ` <a href="${info.url}" target="_blank" style="color:#3a5a3a;font-size:0.82rem;white-space:nowrap;">더 보기 →</a>` : '');
+          descEl.style.color = '';
+        } else {
+          const parts = [];
+          if (b['저자']) parts.push(`저자 ${b['저자']}`);
+          if (b['출판사']) parts.push(`출판사 ${b['출판사']}`);
+          if (b['출판연도']) parts.push(`${b['출판연도']}년 출판`);
+          descEl.textContent = parts.length
+            ? parts.join(' · ') + '의 도서입니다. 자세한 내용은 사서에게 문의해 주세요.'
+            : '책 소개 정보가 없습니다. 사서에게 문의해 주세요.';
+          descEl.style.color = '#aaa';
+        }
+      }
+    }
+
+    // ===== CSV 파서 =====
+    function csvToArray(csv) {
+      const lines = csv.trim().split('\n');
+      if (lines.length < 2) return [];
+      const headers = parseCsvLine(lines[0]);
+      return lines.slice(1).map(line => {
+        const vals = parseCsvLine(line);
+        const obj = {};
+        headers.forEach((h, i) => { obj[h.trim()] = (vals[i] || '').trim(); });
+        return obj;
+      });
+    }
+    function parseCsvLine(line) {
+      const result = []; let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (c === '"') { inQ = !inQ; }
+        else if (c === ',' && !inQ) { result.push(cur); cur = ''; }
+        else cur += c;
+      }
+      result.push(cur);
+      return result;
+    }
+
+    // ===== 대출 모달 =====
+    let currentBook = null;
+    function openLoan(book) {
+      currentBook = book;
+      document.getElementById('loanBookTitle').textContent = `📚 ${book['도서명']}`;
+      document.getElementById('loanName').value = '';
+      document.getElementById('loanPhone').value = '';
+      document.getElementById('loanModal').classList.add('open');
+    }
+    function closeLoan() {
+      document.getElementById('loanModal').classList.remove('open');
+    }
+    async function submitLoan() {
+      const name  = document.getElementById('loanName').value.trim();
+      const phone = document.getElementById('loanPhone').value.trim();
+      if (!name || !phone) { alert('이름과 연락처를 입력해 주세요.'); return; }
+      try {
+        const res = await fetch(CONFIG.APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'loan', bookId: currentBook['번호'], name, phone })
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert('대출 신청이 완료되었습니다! 📚');
+          closeLoan();
+          render();
+        } else {
+          alert(data.message || '신청 중 오류가 발생했습니다.');
+        }
+      } catch { alert('서버 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.'); }
+    }
+
+    render();
+  </script>
+</body>
+</html>
