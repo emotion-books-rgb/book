@@ -753,16 +753,7 @@
     // ── 초기 로드 ──
     loadAdminData();
 
-    // ── 청구기호 미리보기 ──
-    function updateCallNum() {
-      const cat = document.getElementById('bookCat').value;
-      const auth = document.getElementById('bookAuthorCode').value.trim();
-      const ser = document.getElementById('bookSerial').value.trim().padStart(3, '0');
-      const val = cat && auth && ser ? `${cat}/${ser}/${auth}` : '';
-      document.getElementById('bookCallNumPreview').textContent = val || '-';
-      document.getElementById('bookCallNum').value = val;
-    }
-    function onCatChange() { updateCallNum(); }
+    // updateCallNum, onCatChange 는 app.js에서 정의됨 (중복 제거)
 
     // ── 폼 초기화 ──
     function resetAddForm() {
