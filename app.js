@@ -456,7 +456,8 @@ async function suggestNextSerial(cat) {
       });
     const next = nums.length ? Math.max(...nums) + 1 : 1;
     const serialEl = document.getElementById('bookSerial');
-    if (serialEl && !serialEl.value) {
+    if (serialEl) {
+      // 분류 변경 시 항상 추천값으로 덮어씀
       serialEl.value = String(next).padStart(3, '0');
       updateCallNum();
     }
