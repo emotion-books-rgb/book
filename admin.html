@@ -5,281 +5,667 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>관리자 - 서대문교회 작은도서관</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    :root {
+      --navy: #1A2744;
+      --gold: #C8A86B;
+      --gold-light: #e8d5aa;
+      --bg: #f4f6fa;
+      --white: #fff;
+      --success: #2d7a4f;
+      --danger: #c0392b;
+      --warn: #e07000;
+    }
+
+    /* ── 전체 레이아웃 ── */
+    body { background: var(--bg); color: #222; font-family: 'Pretendard', 'Noto Sans KR', sans-serif; margin: 0; }
+
+    /* ── 헤더 ── */
+    .admin-header {
+      background: var(--navy);
+      color: #fff;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,.25);
+    }
+    .admin-header .logo { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .admin-header .logo span { color: var(--gold); }
+    .admin-header nav { display: flex; gap: 4px; }
+    .admin-header nav a {
+      color: rgba(255,255,255,.75);
+      text-decoration: none;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: .85rem;
+      transition: all .2s;
+    }
+    .admin-header nav a:hover, .admin-header nav a.active {
+      background: var(--gold);
+      color: var(--navy);
+      font-weight: 600;
+    }
+
+    /* ── 대시보드 통계 ── */
+    .dashboard {
+      background: var(--navy);
+      padding: 20px 24px 24px;
+    }
+    .dashboard h2 { color: var(--gold); font-size: .8rem; letter-spacing: 1px; text-transform: uppercase; margin: 0 0 14px; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .stat-box {
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(200,168,107,.25);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      transition: background .2s;
+    }
+    .stat-box:hover { background: rgba(255,255,255,.13); }
+    .stat-box .num { font-size: 2rem; font-weight: 800; color: var(--gold); line-height: 1; }
+    .stat-box .lbl { font-size: .78rem; color: rgba(255,255,255,.7); margin-top: 4px; }
+    .stat-box.danger .num { color: #ff7b7b; }
+    .stat-box.warn .num { color: #ffd080; }
+
+    /* ── 탭 ── */
+    .tab-bar {
+      background: var(--white);
+      border-bottom: 2px solid #e8e8e8;
+      display: flex;
+      padding: 0 24px;
+      position: sticky;
+      top: 56px;
+      z-index: 90;
+      box-shadow: 0 2px 6px rgba(0,0,0,.06);
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 14px 20px;
+      font-size: .9rem;
+      font-weight: 600;
+      color: #888;
+      cursor: pointer;
+      transition: all .2s;
+      white-space: nowrap;
+      margin-bottom: -2px;
+    }
+    .tab-btn:hover { color: var(--navy); }
+    .tab-btn.active { color: var(--navy); border-bottom-color: var(--gold); }
+
+    /* ── 탭 패널 ── */
+    .tab-panel { display: none; padding: 24px; max-width: 960px; margin: 0 auto; }
+    .tab-panel.active { display: block; }
+
+    /* ── 카드 ── */
+    .card {
+      background: var(--white);
+      border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.07);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin: 0 0 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 2px solid #f0f0f0;
+      padding-bottom: 12px;
+    }
+    .card-title .icon {
+      width: 32px; height: 32px;
+      background: var(--navy);
+      color: var(--gold);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+    }
+
+    /* ── 테이블 ── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th {
+      background: var(--navy);
+      color: var(--gold);
+      padding: 10px 12px;
+      text-align: left;
+      font-weight: 600;
+      font-size: .8rem;
+      white-space: nowrap;
+    }
+    th:first-child { border-radius: 8px 0 0 0; }
+    th:last-child { border-radius: 0 8px 0 0; }
+    td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafafa; }
+    .overdue td { background: #fff5f5 !important; }
+    .overdue td:first-child { border-left: 3px solid var(--danger); }
+
+    /* ── 배지 ── */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: .75rem;
+      font-weight: 700;
+    }
+    .badge-available { background: #e6f4ec; color: var(--success); }
+    .badge-loaned { background: #fff0e0; color: var(--warn); }
+    .badge-overdue { background: #ffe8e8; color: var(--danger); }
+    .badge-lost { background: #eee; color: #888; }
+    .badge-new { background: var(--navy); color: var(--gold); }
+
+    /* ── 신청 카드 ── */
+    .request-card {
+      background: #f8faff;
+      border: 1px solid #dde4f5;
+      border-left: 4px solid var(--navy);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .request-card .book-info { flex: 1; }
+    .request-card .book-name { font-weight: 700; color: var(--navy); font-size: .95rem; }
+    .request-card .meta { font-size: .8rem; color: #888; margin-top: 3px; }
+    .request-card .actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+    /* ── 폼 ── */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-grid.cols3 { grid-template-columns: 1fr 1fr 1fr; }
+    .form-full { grid-column: 1 / -1; }
+    .form-group label {
+      display: block;
+      font-size: .8rem;
+      font-weight: 700;
+      color: #555;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: .3px;
+    }
+    .form-group label .req { color: var(--danger); margin-left: 2px; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      font-size: .9rem;
+      box-sizing: border-box;
+      transition: border .2s;
+      background: #fff;
+    }
+    .form-group input:focus, .form-group select:focus {
+      border-color: var(--navy);
+      outline: none;
+    }
+    .form-group input[readonly] { background: #f5f5f5; color: #888; }
+    .callnum-preview {
+      font-family: monospace;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--navy);
+      background: #f0f4ff;
+      border: 1.5px dashed #aab;
+      border-radius: 8px;
+      padding: 9px 12px;
+      letter-spacing: 1px;
+    }
+    .section-divider {
+      border: none;
+      border-top: 1px dashed #e0e0e0;
+      margin: 18px 0;
+    }
+
+    /* ── 버튼 ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 20px;
+      border-radius: 8px;
+      font-size: .88rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: all .2s;
+    }
+    .btn-primary { background: var(--navy); color: var(--gold); }
+    .btn-primary:hover { background: #253562; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #256040; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #a93226; }
+    .btn-secondary { background: #f0f0f0; color: #444; }
+    .btn-secondary:hover { background: #e0e0e0; }
+    .btn-sm { padding: 5px 12px; font-size: .78rem; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-row { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+
+    /* ── 메시지 ── */
+    .msg { padding: 10px 14px; border-radius: 8px; font-size: .88rem; margin-top: 12px; }
+    .msg-success { background: #e8f5ee; color: var(--success); border: 1px solid #b8dfca; }
+    .msg-error { background: #fde8e8; color: var(--danger); border: 1px solid #f5b8b8; }
+    .msg-info { background: #e8f0ff; color: #2244aa; border: 1px solid #b8ccf5; }
+
+    /* ── 선택된 도서 배너 ── */
+    .selected-banner {
+      background: linear-gradient(135deg, #e8f0ff, #f0f4ff);
+      border: 1.5px solid #c0cce8;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .selected-banner .callnum { font-family: monospace; font-weight: 700; color: var(--navy); font-size: 1rem; }
+    .selected-banner .title { color: #444; font-size: .92rem; }
+
+    /* ── 검색 결과 드롭다운 ── */
+    .search-result-item {
+      padding: 10px 14px;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      margin: 4px 0;
+      cursor: pointer;
+      background: #fff;
+      transition: background .15s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .search-result-item:hover { background: #f0f4ff; border-color: var(--navy); }
+    .search-result-item .callnum { font-family: monospace; color: var(--navy); font-weight: 700; min-width: 90px; font-size: .85rem; }
+    .search-result-item .info { flex: 1; }
+    .search-result-item .book-name { font-weight: 600; font-size: .9rem; }
+    .search-result-item .author { color: #888; font-size: .8rem; }
+
+    /* ── 위치 배지 ── */
+    .loc-badge {
+      display: inline-block;
+      background: var(--navy);
+      color: var(--gold);
+      font-family: monospace;
+      font-weight: 700;
+      font-size: .78rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      letter-spacing: .5px;
+    }
+
+    /* ── 반응형 ── */
+    @media (max-width: 600px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid.cols3 { grid-template-columns: 1fr 1fr; }
+      .tab-btn { padding: 12px 12px; font-size: .8rem; }
+      .tab-panel { padding: 16px; }
+      .admin-header nav a { padding: 5px 8px; font-size: .78rem; }
+    }
+
+    .empty-row td { text-align: center; color: #aaa; padding: 24px; font-size: .88rem; }
+    .loading-row td { text-align: center; color: #aaa; padding: 20px; }
+    .copies-num { font-weight: 700; color: var(--navy); }
+  </style>
 </head>
 <body>
-  <header>
-    <div class="header-inner">
-      <div class="logo">📚 서대문교회 작은도서관 관리자</div>
-      <nav>
-        <a href="index.html">도서 목록</a>
-        <a href="admin.html" class="active">관리자</a>
-        <a href="https://schurch.kr" target="_blank">🏠 서대문교회</a>
-      </nav>
-    </div>
+
+  <!-- 헤더 -->
+  <header class="admin-header">
+    <div class="logo">📚 <span>서대문교회</span> 작은도서관 관리</div>
+    <nav>
+      <a href="index.html">도서 목록</a>
+      <a href="admin.html" class="active">관리자</a>
+      <a href="https://schurch.kr" target="_blank">🏠 교회</a>
+    </nav>
   </header>
 
-  <div class="hero">
-    <h1>서대문교회 작은도서관 관리</h1>
-    <p>도서 등록, 도서 변경, 대출/반납 처리</p>
+  <!-- 대시보드 통계 -->
+  <div class="dashboard">
+    <h2>📊 현황 요약</h2>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="num" id="dTotal">-</div>
+        <div class="lbl">전체 도서</div>
+      </div>
+      <div class="stat-box">
+        <div class="num" id="dAvail">-</div>
+        <div class="lbl">대출 가능</div>
+      </div>
+      <div class="stat-box warn">
+        <div class="num" id="dLoaned">-</div>
+        <div class="lbl">대출 중</div>
+      </div>
+      <div class="stat-box danger">
+        <div class="num" id="dOverdue">-</div>
+        <div class="lbl">연체</div>
+      </div>
+    </div>
   </div>
 
-  <main>
-    <!-- 탭 -->
-    <div class="tabs">
-      <button class="tab-btn active" onclick="showTab('tab-loan', this)">대출/반납 처리</button>
-      <button class="tab-btn" onclick="showTab('tab-add', this)">도서 등록</button>
-      <button class="tab-btn" onclick="showTab('tab-edit', this)">도서 변경</button>
-      <button class="tab-btn" onclick="showTab('tab-status', this)">현황</button>
+  <!-- 탭 바 -->
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('loan', this)">🔔 대출/반납</button>
+    <button class="tab-btn" onclick="switchTab('add', this)">📗 도서 등록</button>
+    <button class="tab-btn" onclick="switchTab('edit', this)">✏️ 도서 변경</button>
+    <button class="tab-btn" onclick="switchTab('list', this)">📋 전체 목록</button>
+  </div>
+
+  <!-- ── 대출/반납 탭 ── -->
+  <div id="tab-loan" class="tab-panel active">
+
+    <!-- 신청 목록 -->
+    <div class="card">
+      <div class="card-title"><div class="icon">🔔</div> 대출 신청 목록</div>
+      <div id="pendingLoans"><div class="msg msg-info">불러오는 중...</div></div>
     </div>
 
-    <!-- 대출/반납 탭 -->
-    <div id="tab-loan">
-      <!-- 대출 신청 목록 -->
-      <div class="card">
-        <h2>🔔 대출 신청 목록</h2>
-        <div id="pendingLoans">
-          <div class="loading">불러오는 중...</div>
+    <!-- 대출 중 -->
+    <div class="card">
+      <div class="card-title"><div class="icon">📤</div> 현재 대출 중</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>청구기호</th>
+              <th>도서명</th>
+              <th>진열위치</th>
+              <th>대출자</th>
+              <th>연락처</th>
+              <th>대출일</th>
+              <th>반납 예정</th>
+              <th>처리</th>
+            </tr>
+          </thead>
+          <tbody id="activeLoansAdmin">
+            <tr class="loading-row"><td colspan="8">불러오는 중...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 도서 등록 탭 ── -->
+  <div id="tab-add" class="tab-panel">
+    <div class="card">
+      <div class="card-title"><div class="icon">📗</div> 새 도서 등록</div>
+
+      <!-- 청구기호 -->
+      <div class="form-grid cols3">
+        <div class="form-group">
+          <label>분류 <span class="req">*</span></label>
+          <select id="bookCat" onchange="onCatChange()">
+            <option value="">선택</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>저자 첫 성 <span class="req">*</span></label>
+          <input type="text" id="bookAuthorCode" placeholder="예: 김" maxlength="1" oninput="updateCallNum()">
+        </div>
+        <div class="form-group">
+          <label>일련번호 <span class="req">*</span></label>
+          <input type="text" id="bookSerial" placeholder="001" maxlength="3" oninput="updateCallNum()">
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:4px;">
+        <label>청구기호 (자동생성)</label>
+        <div class="callnum-preview" id="bookCallNumPreview">-</div>
+        <input type="hidden" id="bookCallNum">
+      </div>
+
+      <hr class="section-divider">
+
+      <!-- 도서 정보 -->
+      <div class="form-group">
+        <label>도서명 <span class="req">*</span></label>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="bookTitle" placeholder="도서명을 입력하세요" style="flex:1;" oninput="clearBookSearch()">
+          <button type="button" class="btn btn-secondary" onclick="searchBookInfo()" id="bookSearchBtn">🔍 자동입력</button>
+        </div>
+        <div id="bookSearchResult" style="margin-top:8px;"></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>저자 <span class="req">*</span></label>
+          <input type="text" id="bookAuthor" placeholder="홍길동">
+        </div>
+        <div class="form-group">
+          <label>출판사</label>
+          <input type="text" id="bookPublisher">
+        </div>
+        <div class="form-group">
+          <label>출판연도</label>
+          <input type="text" id="bookYear" placeholder="2024" maxlength="4">
+        </div>
+        <div class="form-group" style="display:none;">
+          <label>ISBN</label>
+          <input type="text" id="bookIsbn">
+        </div>
+        <div class="form-group">
+          <label>구입일</label>
+          <input type="date" id="bookBuyDate">
+        </div>
+        <div class="form-group">
+          <label>메모</label>
+          <input type="text" id="bookMemo" placeholder="기증자, 특이사항 등">
         </div>
       </div>
 
-      <!-- 대출 중 목록 -->
-      <div class="card">
-        <h2>📤 현재 대출 중</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>청구기호</th>
-                <th>도서명</th>
-                <th>대출자</th>
-                <th>연락처</th>
-                <th>대출일</th>
-                <th>반납 예정</th>
-                <th>처리</th>
-              </tr>
-            </thead>
-            <tbody id="activeLoansAdmin">
-              <tr><td colspan="7" class="loading">불러오는 중...</td></tr>
-            </tbody>
-          </table>
+      <hr class="section-divider">
+
+      <!-- 진열위치 / 부수 -->
+      <div class="form-grid cols3">
+        <div class="form-group">
+          <label>진열위치</label>
+          <input type="text" id="bookLocation" placeholder="예: A-1, B-3">
         </div>
+        <div class="form-group">
+          <label>부수 (보유 권수)</label>
+          <input type="number" id="bookCopies" placeholder="1" min="1" value="1">
+        </div>
+        <div class="form-group"></div>
+      </div>
+
+      <div id="addBookMsg"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="addBook()" id="addBookBtn">📗 도서 등록</button>
+        <button class="btn btn-secondary" onclick="resetAddForm()">초기화</button>
       </div>
     </div>
+  </div>
 
-    <!-- 도서 등록 탭 -->
-    <div id="tab-add" class="hidden">
-      <div class="card">
-        <h2>📗 새 도서 등록</h2>
-        <div class="form-section">
-          <div class="form-row">
-            <div class="form-group">
-              <label>분류 <span class="required">*</span></label>
-              <select id="bookCat" onchange="onCatChange()">
-                <option value="">선택</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>저자 첫 성 <span class="required">*</span></label>
-              <input type="text" id="bookAuthorCode" placeholder="예: 김" maxlength="1" oninput="updateCallNum()">
-            </div>
+  <!-- ── 도서 변경 탭 ── -->
+  <div id="tab-edit" class="tab-panel">
+    <div class="card">
+      <div class="card-title"><div class="icon">✏️</div> 도서 정보 변경</div>
+
+      <div class="form-group">
+        <label>청구기호 또는 도서명으로 검색</label>
+        <input type="text" id="editSearch" placeholder="예: A/001/김 또는 도서명 입력" oninput="searchEditBook()">
+      </div>
+      <div id="editSearchResult" style="margin:10px 0;"></div>
+
+      <div id="editForm" style="display:none;">
+        <div class="selected-banner">
+          <div>
+            <div class="callnum" id="editSelectedCallNum"></div>
+            <div class="title" id="editSelectedTitle"></div>
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>일련번호 <span class="required">*</span></label>
-              <input type="text" id="bookSerial" placeholder="001" maxlength="3" oninput="updateCallNum()">
-            </div>
-            <div class="form-group">
-              <label>청구기호 (자동생성) <span style="font-size:0.8rem;color:#888;">분류/번호/성</span></label>
-              <input type="text" id="bookCallNum" readonly style="background:#f5f5f5; font-family:monospace;">
-            </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>청구기호 <span style="font-size:.75rem;color:var(--warn);">⚠ 변경 주의</span></label>
+            <input type="text" id="editCallNum" style="font-family:monospace;">
           </div>
           <div class="form-group">
-            <label>도서명 <span class="required">*</span></label>
-            <div style="display:flex;gap:8px;">
-              <input type="text" id="bookTitle" placeholder="도서명을 입력하세요" style="flex:1;" oninput="clearBookSearch()">
-              <button type="button" class="btn btn-secondary" onclick="searchBookInfo()" id="bookSearchBtn" style="white-space:nowrap;padding:0 16px;">🔍 자동입력</button>
-            </div>
-            <div id="bookSearchResult" style="margin-top:6px;font-size:0.85rem;"></div>
+            <label>도서명</label>
+            <input type="text" id="editTitle">
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>저자 <span class="required">*</span></label>
-              <input type="text" id="bookAuthor" placeholder="홍길동">
-            </div>
-            <div class="form-group">
-              <label>출판사</label>
-              <input type="text" id="bookPublisher">
-            </div>
+          <div class="form-group">
+            <label>저자</label>
+            <input type="text" id="editAuthor">
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>출판연도</label>
-              <input type="text" id="bookYear" placeholder="2024">
-            </div>
-            <div class="form-group" style="display:none;">
-              <label>ISBN</label>
-              <input type="text" id="bookIsbn">
-            </div>
+          <div class="form-group">
+            <label>출판사</label>
+            <input type="text" id="editPublisher">
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>구입일</label>
-              <input type="date" id="bookBuyDate">
-            </div>
-            <div class="form-group">
-              <label>메모</label>
-              <input type="text" id="bookMemo" placeholder="기증자, 특이사항 등">
-            </div>
+          <div class="form-group">
+            <label>출판연도</label>
+            <input type="text" id="editYear">
           </div>
-          <div id="addBookMsg"></div>
-          <button class="btn btn-primary" onclick="addBook()" id="addBookBtn">도서 등록</button>
+          <div class="form-group" style="display:none;">
+            <label>ISBN</label>
+            <input type="text" id="editIsbn">
+          </div>
+          <div class="form-group">
+            <label>분류</label>
+            <select id="editCat"><option value="">선택</option></select>
+          </div>
+          <div class="form-group">
+            <label>상태</label>
+            <select id="editStatus">
+              <option value="대출가능">대출가능</option>
+              <option value="대출중">대출중</option>
+              <option value="분실">분실</option>
+              <option value="폐기">폐기</option>
+            </select>
+          </div>
+        </div>
+
+        <hr class="section-divider">
+
+        <div class="form-grid cols3">
+          <div class="form-group">
+            <label>진열위치</label>
+            <input type="text" id="editLocation" placeholder="예: A-1, B-3">
+          </div>
+          <div class="form-group">
+            <label>부수 (보유 권수)</label>
+            <input type="number" id="editCopies" min="1">
+          </div>
+          <div class="form-group">
+            <label>메모</label>
+            <input type="text" id="editMemo" placeholder="기증자, 특이사항 등">
+          </div>
+        </div>
+
+        <div id="editBookMsg"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="updateBook()" id="editBookBtn">💾 변경 저장</button>
+          <button class="btn btn-secondary" onclick="cancelEdit()">취소</button>
         </div>
       </div>
     </div>
+  </div>
 
-    <!-- 도서 변경 탭 -->
-    <div id="tab-edit" class="hidden">
-      <div class="card">
-        <h2>✏️ 도서 정보 변경</h2>
-        <div class="form-section">
-          <!-- 도서 검색 -->
-          <div class="form-row" style="align-items:flex-end;">
-            <div class="form-group" style="flex:2;">
-              <label>청구기호 또는 도서명으로 검색</label>
-              <input type="text" id="editSearch" placeholder="예: A/001/김 또는 도서명 입력" oninput="searchEditBook()">
-            </div>
-          </div>
-          <!-- 검색 결과 -->
-          <div id="editSearchResult" style="margin:8px 0 16px;"></div>
-
-          <!-- 수정 폼 (도서 선택 후 표시) -->
-          <div id="editForm" style="display:none;">
-            <div style="background:#e8f4e8;border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:0.9rem;">
-              선택된 도서: <strong id="editSelectedCallNum"></strong> — <span id="editSelectedTitle"></span>
-            </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label>청구기호 <span style="font-size:0.8rem;color:#e07000;">⚠ 변경 시 기존 대출 기록과 불일치 주의</span></label>
-                <input type="text" id="editCallNum" placeholder="예: A/001/김" style="font-family:monospace;">
-              </div>
-              <div class="form-group">
-                <label>도서명</label>
-                <input type="text" id="editTitle">
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label>저자</label>
-                <input type="text" id="editAuthor">
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label>출판사</label>
-                <input type="text" id="editPublisher">
-              </div>
-              <div class="form-group">
-                <label>출판연도</label>
-                <input type="text" id="editYear">
-              </div>
-            </div>
-            <div class="form-row" style="display:none;">
-              <div class="form-group">
-                <label>ISBN</label>
-                <input type="text" id="editIsbn">
-              </div>
-              <div class="form-group"></div>
-            </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label>분류</label>
-                <select id="editCat">
-                  <option value="">선택</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label>상태</label>
-                <select id="editStatus">
-                  <option value="대출가능">대출가능</option>
-                  <option value="대출중">대출중</option>
-                  <option value="분실">분실</option>
-                  <option value="폐기">폐기</option>
-                </select>
-              </div>
-            </div>
-            <div class="form-group">
-              <label>메모</label>
-              <input type="text" id="editMemo" placeholder="기증자, 특이사항 등">
-            </div>
-            <div id="editBookMsg"></div>
-            <button class="btn btn-primary" onclick="updateBook()" id="editBookBtn">변경 저장</button>
-          </div>
-        </div>
+  <!-- ── 전체 목록 탭 ── -->
+  <div id="tab-list" class="tab-panel">
+    <div class="card">
+      <div class="card-title"><div class="icon">📋</div> 전체 도서 목록</div>
+      <div style="margin-bottom:12px;">
+        <input type="text" id="listSearch" placeholder="🔍 도서명, 저자, 위치 검색..." oninput="filterList()" style="padding:8px 14px;border:1.5px solid #ddd;border-radius:8px;width:260px;font-size:.88rem;">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>청구기호</th>
+              <th>도서명</th>
+              <th>저자</th>
+              <th>진열위치</th>
+              <th>부수</th>
+              <th>분류</th>
+              <th>상태</th>
+              <th>등록일</th>
+            </tr>
+          </thead>
+          <tbody id="allBooksAdmin">
+            <tr class="loading-row"><td colspan="8">불러오는 중...</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
-
-    <!-- 현황 탭 -->
-    <div id="tab-status" class="hidden">
-      <div class="stats-row">
-        <div class="stat-card">
-          <div class="stat-num" id="sTotalBooks">-</div>
-          <div class="stat-label">전체 도서</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num" id="sAvailable">-</div>
-          <div class="stat-label">대출 가능</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num" id="sLoaned">-</div>
-          <div class="stat-label">대출 중</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num" id="sOverdue">-</div>
-          <div class="stat-label">연체</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>전체 도서 목록</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>청구기호</th>
-                <th>도서명</th>
-                <th>저자</th>
-                <th>분류</th>
-                <th>상태</th>
-                <th>등록일</th>
-              </tr>
-            </thead>
-            <tbody id="allBooksAdmin">
-              <tr><td colspan="6" class="loading">불러오는 중...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </main>
-
-  <footer>
-    <p>서대문교회 작은도서관 관리자 페이지</p>
-  </footer>
+  </div>
 
   <script src="config.js"></script>
   <script src="app.js"></script>
   <script>
-    // 분류 옵션 채우기
+    // ── 탭 전환 ──
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+      if (name === 'list') loadListTab();
+    }
+
+    // ── 분류 옵션 채우기 ──
     CONFIG.CATEGORIES.forEach(c => {
-      const opt = document.createElement('option');
-      opt.value = c.code;
-      opt.textContent = `${c.code} - ${c.name}`;
-      document.getElementById('bookCat').appendChild(opt);
+      ['bookCat', 'editCat'].forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const opt = document.createElement('option');
+        opt.value = c.code;
+        opt.textContent = `${c.code} — ${c.name}`;
+        sel.appendChild(opt);
+      });
     });
-    // 초기 로드
+
+    // ── 초기 로드 ──
     loadAdminData();
 
-    // ===== 카카오 도서 자동검색 =====
+    // ── 청구기호 미리보기 ──
+    function updateCallNum() {
+      const cat = document.getElementById('bookCat').value;
+      const auth = document.getElementById('bookAuthorCode').value.trim();
+      const ser = document.getElementById('bookSerial').value.trim().padStart(3, '0');
+      const val = cat && auth && ser ? `${cat}/${ser}/${auth}` : '';
+      document.getElementById('bookCallNumPreview').textContent = val || '-';
+      document.getElementById('bookCallNum').value = val;
+    }
+    function onCatChange() { updateCallNum(); }
+
+    // ── 폼 초기화 ──
+    function resetAddForm() {
+      ['bookTitle','bookAuthor','bookPublisher','bookYear','bookIsbn','bookBuyDate',
+       'bookMemo','bookAuthorCode','bookSerial','bookLocation','bookCopies'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = id === 'bookCopies' ? '1' : '';
+      });
+      document.getElementById('bookCat').value = '';
+      document.getElementById('bookCallNum').value = '';
+      document.getElementById('bookCallNumPreview').textContent = '-';
+      document.getElementById('bookSearchResult').innerHTML = '';
+      document.getElementById('addBookMsg').innerHTML = '';
+    }
+
+    // ── 도서 변경 취소 ──
+    function cancelEdit() {
+      document.getElementById('editForm').style.display = 'none';
+      document.getElementById('editSearch').value = '';
+      document.getElementById('editSearchResult').innerHTML = '';
+      document.getElementById('editBookMsg').innerHTML = '';
+    }
+
+    // ── 카카오 도서 자동검색 ──
     function clearBookSearch() {
       document.getElementById('bookSearchResult').innerHTML = '';
     }
@@ -287,73 +673,65 @@
     async function searchBookInfo() {
       const title = document.getElementById('bookTitle').value.trim();
       if (!title) { alert('도서명을 먼저 입력해주세요.'); return; }
-
       const btn = document.getElementById('bookSearchBtn');
       const resultEl = document.getElementById('bookSearchResult');
-      btn.disabled = true;
-      btn.textContent = '검색 중...';
-      resultEl.innerHTML = '<span style="color:#888;">카카오에서 검색 중...</span>';
-
+      btn.disabled = true; btn.textContent = '검색 중...';
+      resultEl.innerHTML = '<span style="color:#888;font-size:.85rem;">카카오에서 검색 중...</span>';
       try {
         const url = `${CONFIG.APPS_SCRIPT_URL}?action=kakaoBook&query=${encodeURIComponent(title)}`;
         const res = await fetch(url);
         const json = await res.json();
         const docs = json.data && json.data.documents;
-
         if (!docs || docs.length === 0) {
-          resultEl.innerHTML = '<span style="color:#c0392b;">❌ 검색 결과가 없습니다. 직접 입력해주세요.</span>';
+          resultEl.innerHTML = '<div class="msg msg-error">검색 결과가 없습니다. 직접 입력해주세요.</div>';
           return;
         }
-
-        // 검색 결과 목록 표시 (최대 3개)
-        const items = docs.slice(0, 3);
-        resultEl.innerHTML = items.map((d, i) => {
+        window._kakaoSearchResults = docs.slice(0, 3);
+        resultEl.innerHTML = window._kakaoSearchResults.map((d, i) => {
           const year = d.datetime ? d.datetime.substring(0, 4) : '';
           const authors = (d.authors || []).join(', ');
-          return `<div style="border:1px solid #ddd;border-radius:8px;padding:8px 12px;margin-bottom:6px;cursor:pointer;background:#fff;"
-            onclick="applyBookInfo(${i})"
-            onmouseover="this.style.background='#e8f4e8'" onmouseout="this.style.background='#fff'">
-            <strong>${d.title}</strong>
-            <span style="color:#777;font-size:0.82rem;margin-left:8px;">${authors} · ${d.publisher || ''} · ${year}</span>
+          return `<div class="search-result-item" onclick="applyBookInfo(${i})">
+            <div>
+              <div style="font-weight:700;">${d.title}</div>
+              <div style="color:#888;font-size:.8rem;">${authors} · ${d.publisher || ''} · ${year}</div>
+            </div>
           </div>`;
         }).join('');
-
-        // 전역 저장
-        window._kakaoSearchResults = items;
-
       } catch(e) {
-        resultEl.innerHTML = '<span style="color:#c0392b;">❌ 검색 오류가 발생했습니다.</span>';
+        resultEl.innerHTML = '<div class="msg msg-error">검색 오류가 발생했습니다.</div>';
       } finally {
-        btn.disabled = false;
-        btn.textContent = '🔍 자동입력';
+        btn.disabled = false; btn.textContent = '🔍 자동입력';
       }
     }
 
     function applyBookInfo(idx) {
       const d = window._kakaoSearchResults && window._kakaoSearchResults[idx];
       if (!d) return;
-
       document.getElementById('bookTitle').value = d.title || '';
       document.getElementById('bookAuthor').value = (d.authors || []).join(', ');
       document.getElementById('bookPublisher').value = d.publisher || '';
       document.getElementById('bookYear').value = d.datetime ? d.datetime.substring(0, 4) : '';
       document.getElementById('bookIsbn').value = (d.isbn || '').split(' ').pop() || '';
-
-      // 저자 첫 성 자동입력
       const author = (d.authors || [])[0] || '';
       if (author) {
         document.getElementById('bookAuthorCode').value = author.charAt(0);
         updateCallNum();
       }
-
       document.getElementById('bookSearchResult').innerHTML =
-        `<span style="color:#2d7a4f;">✅ "${d.title}" 정보가 자동입력 되었습니다.</span>`;
+        `<div class="msg msg-success">✅ "${d.title}" 정보가 자동입력 되었습니다.</div>`;
     }
 
-    // 엔터키로도 검색
-    document.getElementById('bookTitle').addEventListener('keydown', function(e) {
+    document.getElementById('bookTitle').addEventListener('keydown', e => {
       if (e.key === 'Enter') searchBookInfo();
     });
+
+    // ── 전체 목록 필터 ──
+    function filterList() {
+      const q = document.getElementById('listSearch').value.trim().toLowerCase();
+      document.querySelectorAll('#allBooksAdmin tr').forEach(tr => {
+        tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+      });
+    }
   </script>
 </body>
 </html>

@@ -326,6 +326,18 @@ async function loadAdminData() {
       fetchSheet(CONFIG.SHEETS.BOOKS),
       fetchSheet(CONFIG.SHEETS.LOANS)
     ]);
+    // 대시보드 통계 갱신
+    const avail = adminBooks.filter(b => b['상태'] === '대출가능').length;
+    const loaned = adminBooks.filter(b => b['상태'] === '대출중').length;
+    const overdue = adminLoans.filter(r => r['상태'] === '대출중' && daysLeft(r['반납예정일']) < 0).length;
+    const dTotal = document.getElementById('dTotal');
+    const dAvail = document.getElementById('dAvail');
+    const dLoaned = document.getElementById('dLoaned');
+    const dOverdue = document.getElementById('dOverdue');
+    if (dTotal) dTotal.textContent = adminBooks.length;
+    if (dAvail) dAvail.textContent = avail;
+    if (dLoaned) dLoaned.textContent = loaned;
+    if (dOverdue) dOverdue.textContent = overdue;
     renderPendingLoans();
     renderActiveLoansAdmin();
   } catch (e) {
@@ -358,18 +370,21 @@ function renderActiveLoansAdmin() {
   const tbody = document.getElementById('activeLoansAdmin');
   if (!tbody) return;
   const active = adminLoans.filter(r => r['상태'] === '대출중');
-  if (!active.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty">대출 중인 도서가 없습니다.</td></tr>'; return; }
+  if (!active.length) { tbody.innerHTML = '<tr><td colspan="8" class="empty-row">대출 중인 도서가 없습니다.</td></tr>'; return; }
   tbody.innerHTML = active.map(r => {
     const days = daysLeft(r['반납예정일']);
-    const overdueCls = days !== null && days < 0 ? 'style="color:#e74c3c;font-weight:600"' : '';
-    return `<tr>
-      <td style="font-family:monospace">${r['청구기호'] || '-'}</td>
+    const isOverdue = days !== null && days < 0;
+    const book = adminBooks.find(b => (b['청구기호']||'').trim() === (r['청구기호']||'').trim());
+    const loc = book ? (book['진열위치'] || '-') : '-';
+    return `<tr class="${isOverdue ? 'overdue' : ''}">
+      <td style="font-family:monospace;font-weight:600">${r['청구기호'] || '-'}</td>
       <td>${r['도서명']}</td>
+      <td><span class="loc-badge">${loc}</span></td>
       <td>${r['이름']}</td>
       <td>${r['연락처']}</td>
       <td>${formatDate(r['대출일'])}</td>
-      <td ${overdueCls}>${formatDate(r['반납예정일'])}</td>
-      <td><button class="btn btn-primary btn-sm" onclick="returnBook('${r['번호']}')">반납처리</button></td>
+      <td style="${isOverdue ? 'color:#c0392b;font-weight:700' : ''}">${formatDate(r['반납예정일'])}${isOverdue ? ' <span style="font-size:.75rem;">연체</span>' : ''}</td>
+      <td><button class="btn btn-success btn-sm" onclick="returnBook('${r['번호']}')">반납처리</button></td>
     </tr>`;
   }).join('');
 }
@@ -483,6 +498,8 @@ async function addBook() {
     ISBN: document.getElementById('bookIsbn').value.trim(),
     구입일: document.getElementById('bookBuyDate').value.replace(/-/g,''),
     메모: document.getElementById('bookMemo').value.trim(),
+    진열위치: document.getElementById('bookLocation').value.trim(),
+    부수: document.getElementById('bookCopies').value.trim() || '1',
     상태: '대출가능',
     등록일: today()
   };
@@ -494,16 +511,20 @@ async function addBook() {
       body: JSON.stringify(data)
     });
     document.getElementById('addBookMsg').innerHTML = '<div class="msg-success">✅ 도서가 등록되었습니다!</div>';
-    ['bookTitle','bookAuthor','bookPublisher','bookYear','bookIsbn','bookBuyDate','bookMemo','bookAuthorCode','bookSerial'].forEach(id => {
+    ['bookTitle','bookAuthor','bookPublisher','bookYear','bookIsbn','bookBuyDate','bookMemo',
+     'bookAuthorCode','bookSerial','bookLocation'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.value = '';
     });
+    const copiesEl = document.getElementById('bookCopies');
+    if (copiesEl) copiesEl.value = '1';
     document.getElementById('bookCat').value = '';
     document.getElementById('bookCallNum').value = '';
-    btn.disabled = false; btn.textContent = '도서 등록';
+    document.getElementById('bookCallNumPreview').textContent = '-';
+    btn.disabled = false; btn.textContent = '📗 도서 등록';
   } catch (e) {
     document.getElementById('addBookMsg').innerHTML = '<div class="msg-error">오류가 발생했습니다.</div>';
-    btn.disabled = false; btn.textContent = '도서 등록';
+    btn.disabled = false; btn.textContent = '📗 도서 등록';
   }
 }
 
@@ -566,6 +587,12 @@ function selectEditBook(callNum) {
     opt.selected = opt.value === book['상태'];
   }
 
+  // 진열위치 / 부수
+  const editLocEl = document.getElementById('editLocation');
+  if (editLocEl) editLocEl.value = book['진열위치'] || '';
+  const editCopiesEl = document.getElementById('editCopies');
+  if (editCopiesEl) editCopiesEl.value = book['부수'] || '1';
+
   document.getElementById('editSearchResult').innerHTML = '';
   document.getElementById('editSearch').value = '';
   document.getElementById('editForm').style.display = 'block';
@@ -589,7 +616,9 @@ async function updateBook() {
     ISBN: document.getElementById('editIsbn').value.trim(),
     분류코드: document.getElementById('editCat').value,
     상태: document.getElementById('editStatus').value,
-    메모: document.getElementById('editMemo').value.trim()
+    메모: document.getElementById('editMemo').value.trim(),
+    진열위치: document.getElementById('editLocation').value.trim(),
+    부수: document.getElementById('editCopies').value.trim() || '1'
   };
 
   try {
@@ -613,33 +642,40 @@ async function updateBook() {
   btn.disabled = false; btn.textContent = '변경 저장';
 }
 
-// ===== 현황 탭 =====
-async function loadStatusTab() {
+// ===== 전체 목록 탭 =====
+async function loadListTab() {
   try {
     if (!adminBooks.length) adminBooks = await fetchSheet(CONFIG.SHEETS.BOOKS);
-    if (!adminLoans.length) adminLoans = await fetchSheet(CONFIG.SHEETS.LOANS);
-    const avail = adminBooks.filter(b => b['상태'] === '대출가능').length;
-    const loaned = adminBooks.filter(b => b['상태'] !== '대출가능').length;
-    const overdue = adminLoans.filter(r => r['상태'] === '대출중' && daysLeft(r['반납예정일']) < 0).length;
-    document.getElementById('sTotalBooks').textContent = adminBooks.length;
-    document.getElementById('sAvailable').textContent = avail;
-    document.getElementById('sLoaned').textContent = loaned;
-    document.getElementById('sOverdue').textContent = overdue;
     const tbody = document.getElementById('allBooksAdmin');
-    if (tbody) {
-      tbody.innerHTML = adminBooks.map(b => `<tr>
-        <td style="font-family:monospace">${b['청구기호']}</td>
-        <td>${b['도서명']}</td>
-        <td>${b['저자']}</td>
-        <td>${getCategoryName(b['분류코드'])}</td>
-        <td><span class="status-badge ${b['상태'] === '대출가능' ? 'badge-available' : 'badge-loaned'}">${b['상태']}</span></td>
-        <td>${formatDate(b['등록일'])}</td>
-      </tr>`).join('');
+    if (!tbody) return;
+    if (!adminBooks.length) {
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="8">등록된 도서가 없습니다.</td></tr>';
+      return;
     }
+    tbody.innerHTML = adminBooks.map(b => {
+      const statusClass = b['상태'] === '대출가능' ? 'badge-available' :
+                          b['상태'] === '대출중'   ? 'badge-loaned' :
+                          b['상태'] === '분실'     ? 'badge-lost' : 'badge-loaned';
+      const loc = b['진열위치'] ? `<span class="loc-badge">${b['진열위치']}</span>` : '-';
+      const copies = b['부수'] ? `<span class="copies-num">${b['부수']}</span>` : '1';
+      return `<tr>
+        <td style="font-family:monospace;font-weight:600">${b['청구기호']}</td>
+        <td>${b['도서명']}</td>
+        <td>${b['저자'] || '-'}</td>
+        <td>${loc}</td>
+        <td style="text-align:center">${copies}</td>
+        <td>${getCategoryName(b['분류코드'])}</td>
+        <td><span class="badge ${statusClass}">${b['상태'] || '-'}</span></td>
+        <td>${formatDate(b['등록일'])}</td>
+      </tr>`;
+    }).join('');
   } catch (e) {
-    console.error('현황 로드 오류', e);
+    console.error('전체 목록 로드 오류', e);
   }
 }
+
+// 하위 호환
+async function loadStatusTab() { await loadListTab(); }
 
 // ===== 독자후기 =====
 let reviewRating = 0;
