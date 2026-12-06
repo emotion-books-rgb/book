@@ -452,11 +452,9 @@ async function suggestNextSerial(cat) {
       .map(b => (b['청구기호'] || '').trim())
       .filter(c => c.startsWith(prefix))
       .map(c => {
-        // 형식: 분류/번호/성 또는 분류/성/번호
+        // 형식: 분류/001/성 — 항상 두 번째 파트(parts[1])가 일련번호
         const parts = c.split('/');
-        const n1 = parseInt(parts[1]) || 0;
-        const n2 = parseInt(parts[2]) || 0;
-        return Math.max(n1, n2);
+        return parseInt(parts[1]) || 0;
       })
       .filter(n => n > 0);
     const next = nums.length ? Math.max(...nums) + 1 : 1;
