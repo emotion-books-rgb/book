@@ -238,6 +238,11 @@ async function loadNewBooksRaw(cb) {
       const v = (b['신간'] || '').trim().toLowerCase();
       return v === 'y' || v === 'yes' || v === '신간' || v === 'true' || v === '✓' || v === '예';
     });
+    // 랜덤 셔플 후 최대 6권
+    for (let i = newBooks.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [newBooks[i], newBooks[j]] = [newBooks[j], newBooks[i]];
+    }
     cb(newBooks.slice(0, 6));
   } catch (e) { cb([]); }
 }
