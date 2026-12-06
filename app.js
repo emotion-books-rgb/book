@@ -648,34 +648,151 @@ async function updateBook() {
 }
 
 // ===== 전체 목록 탭 =====
+let _listAllBooks = []; // filterList 용 원본 보관
+
 async function loadListTab() {
   try {
     if (!adminBooks.length) adminBooks = await fetchSheet(CONFIG.SHEETS.BOOKS);
-    const tbody = document.getElementById('allBooksAdmin');
-    if (!tbody) return;
-    if (!adminBooks.length) {
-      tbody.innerHTML = '<tr class="empty-row"><td colspan="8">등록된 도서가 없습니다.</td></tr>';
-      return;
-    }
-    tbody.innerHTML = adminBooks.map(b => {
-      const statusClass = b['상태'] === '대출가능' ? 'badge-available' :
-                          b['상태'] === '대출중'   ? 'badge-loaned' :
-                          b['상태'] === '분실'     ? 'badge-lost' : 'badge-loaned';
-      const loc = b['진열위치'] ? `<span class="loc-badge">${b['진열위치']}</span>` : '-';
-      const copies = b['부수'] ? `<span class="copies-num">${b['부수']}</span>` : '1';
-      return `<tr>
-        <td style="font-family:monospace;font-weight:600">${b['청구기호']}</td>
-        <td>${b['도서명']}</td>
-        <td>${b['저자'] || '-'}</td>
-        <td>${loc}</td>
-        <td style="text-align:center">${copies}</td>
-        <td>${getCategoryName(b['분류코드'])}</td>
-        <td><span class="badge ${statusClass}">${b['상태'] || '-'}</span></td>
-        <td>${formatDate(b['등록일'])}</td>
-      </tr>`;
-    }).join('');
+    _listAllBooks = adminBooks;
+    renderListTable(adminBooks);
   } catch (e) {
     console.error('전체 목록 로드 오류', e);
+  }
+}
+
+function renderListTable(books) {
+  const tbody = document.getElementById('allBooksAdmin');
+  if (!tbody) return;
+  if (!books.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="8">등록된 도서가 없습니다.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = books.map(b => {
+    const statusClass = b['상태'] === '대출가능' ? 'badge-available' :
+                        b['상태'] === '대출중'   ? 'badge-loaned' :
+                        b['상태'] === '분실'     ? 'badge-lost' : 'badge-loaned';
+    const loc = b['진열위치'] ? `<span class="loc-badge">${b['진열위치']}</span>` : '-';
+    const copies = b['부수'] ? `<span class="copies-num">${b['부수']}</span>` : '1';
+    const callEsc = (b['청구기호'] || '').replace(/'/g, "\\'");
+    return `<tr onclick="openBookPanel('${callEsc}')">
+      <td style="font-family:monospace;font-weight:600">${b['청구기호']}</td>
+      <td>${b['도서명']}</td>
+      <td>${b['저자'] || '-'}</td>
+      <td>${loc}</td>
+      <td style="text-align:center">${copies}</td>
+      <td>${getCategoryName(b['분류코드'])}</td>
+      <td><span class="badge ${statusClass}">${b['상태'] || '-'}</span></td>
+      <td>${formatDate(b['등록일'])}</td>
+    </tr>`;
+  }).join('');
+}
+
+function filterList() {
+  const q = (document.getElementById('listSearch')?.value || '').trim().toLowerCase();
+  if (!q) { renderListTable(_listAllBooks); return; }
+  const filtered = _listAllBooks.filter(b =>
+    (b['도서명'] || '').toLowerCase().includes(q) ||
+    (b['저자'] || '').toLowerCase().includes(q) ||
+    (b['진열위치'] || '').toLowerCase().includes(q) ||
+    (b['청구기호'] || '').toLowerCase().includes(q)
+  );
+  renderListTable(filtered);
+}
+
+// ===== 도서 상세/수정 슬라이드 패널 =====
+let _panelTargetBook = null;
+
+function openBookPanel(callNum) {
+  const book = adminBooks.find(b => (b['청구기호'] || '').trim() === callNum.trim());
+  if (!book) return;
+  _panelTargetBook = book;
+
+  document.getElementById('panelCallNum').textContent = book['청구기호'] || '-';
+  document.getElementById('panelTitle').textContent = book['도서명'] || '-';
+  document.getElementById('panelEditCallNum').value = book['청구기호'] || '';
+  document.getElementById('panelEditTitle').value = book['도서명'] || '';
+  document.getElementById('panelEditAuthor').value = book['저자'] || '';
+  document.getElementById('panelEditPublisher').value = book['출판사'] || '';
+  document.getElementById('panelEditYear').value = book['출판연도'] || '';
+  document.getElementById('panelEditLocation').value = book['진열위치'] || '';
+  document.getElementById('panelEditCopies').value = book['부수'] || '1';
+  document.getElementById('panelEditMemo').value = book['메모'] || '';
+  document.getElementById('panelRegDate').value = formatDate(book['등록일']);
+
+  // 분류
+  const catSel = document.getElementById('panelEditCat');
+  for (const opt of catSel.options) opt.selected = opt.value === book['분류코드'];
+
+  // 상태
+  const statusSel = document.getElementById('panelEditStatus');
+  for (const opt of statusSel.options) opt.selected = opt.value === book['상태'];
+
+  document.getElementById('panelMsg').innerHTML = '';
+  document.getElementById('panelSaveBtn').disabled = false;
+  document.getElementById('panelSaveBtn').textContent = '💾 저장';
+
+  document.getElementById('bookDetailOverlay').classList.add('open');
+  document.getElementById('bookDetailPanel').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeBookPanel() {
+  document.getElementById('bookDetailOverlay').classList.remove('open');
+  document.getElementById('bookDetailPanel').classList.remove('open');
+  document.body.style.overflow = '';
+  _panelTargetBook = null;
+}
+
+async function savePanelBook() {
+  if (!_panelTargetBook) return;
+  const btn = document.getElementById('panelSaveBtn');
+  btn.disabled = true; btn.textContent = '저장 중...';
+
+  const newCallNum = document.getElementById('panelEditCallNum').value.trim();
+  const data = {
+    action: 'updateBook',
+    청구기호: _panelTargetBook['청구기호'],
+    새청구기호: newCallNum,
+    도서명: document.getElementById('panelEditTitle').value.trim(),
+    저자: document.getElementById('panelEditAuthor').value.trim(),
+    출판사: document.getElementById('panelEditPublisher').value.trim(),
+    출판연도: document.getElementById('panelEditYear').value.trim(),
+    ISBN: _panelTargetBook['ISBN'] || '',
+    분류코드: document.getElementById('panelEditCat').value,
+    상태: document.getElementById('panelEditStatus').value,
+    메모: document.getElementById('panelEditMemo').value.trim(),
+    진열위치: document.getElementById('panelEditLocation').value.trim(),
+    부수: document.getElementById('panelEditCopies').value.trim() || '1'
+  };
+
+  try {
+    await fetch(CONFIG.APPS_SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    // 캐시 업데이트
+    const idx = adminBooks.findIndex(b => b['청구기호'] === _panelTargetBook['청구기호']);
+    if (idx >= 0) {
+      adminBooks[idx] = { ...adminBooks[idx], ...data, 청구기호: newCallNum || _panelTargetBook['청구기호'] };
+      _listAllBooks = adminBooks;
+    }
+    document.getElementById('panelMsg').innerHTML = '<div class="msg-success" style="margin:0;">✅ 저장되었습니다!</div>';
+    // 헤더도 갱신
+    document.getElementById('panelCallNum').textContent = newCallNum || _panelTargetBook['청구기호'];
+    document.getElementById('panelTitle').textContent = document.getElementById('panelEditTitle').value.trim();
+    // 목록 테이블 갱신
+    const q = (document.getElementById('listSearch')?.value || '').trim().toLowerCase();
+    renderListTable(q ? _listAllBooks.filter(b =>
+      (b['도서명']||'').toLowerCase().includes(q) || (b['저자']||'').toLowerCase().includes(q) ||
+      (b['진열위치']||'').toLowerCase().includes(q) || (b['청구기호']||'').toLowerCase().includes(q)
+    ) : _listAllBooks);
+    btn.disabled = false; btn.textContent = '💾 저장';
+    _panelTargetBook = adminBooks[idx] || null;
+  } catch (e) {
+    document.getElementById('panelMsg').innerHTML = '<div class="msg-error" style="margin:0;">오류가 발생했습니다.</div>';
+    btn.disabled = false; btn.textContent = '💾 저장';
   }
 }
 

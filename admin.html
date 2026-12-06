@@ -323,6 +323,72 @@
     .empty-row td { text-align: center; color: #aaa; padding: 24px; font-size: .88rem; }
     .loading-row td { text-align: center; color: #aaa; padding: 20px; }
     .copies-num { font-weight: 700; color: var(--navy); }
+
+    /* ── 행 클릭 가능 표시 ── */
+    #allBooksAdmin tr { cursor: pointer; transition: background .15s; }
+    #allBooksAdmin tr:hover { background: #f0f4ff; }
+
+    /* ── 도서 상세 슬라이드 패널 ── */
+    .book-detail-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.35);
+      z-index: 999;
+    }
+    .book-detail-overlay.open { display: block; }
+    .book-detail-panel {
+      position: fixed; top: 0; right: -520px;
+      width: min(520px, 100vw);
+      height: 100%;
+      background: #fff;
+      box-shadow: -4px 0 24px rgba(0,0,0,.18);
+      transition: right .28s cubic-bezier(.4,0,.2,1);
+      z-index: 1000;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    .book-detail-panel.open { right: 0; }
+    .panel-header {
+      background: var(--navy);
+      color: #fff;
+      padding: 18px 20px 14px;
+      flex-shrink: 0;
+    }
+    .panel-header h3 { margin: 0 0 2px; font-size: 1rem; opacity: .75; font-weight: 500; }
+    .panel-header .panel-callnum { font-family: monospace; font-size: 1.25rem; font-weight: 800; color: var(--gold); }
+    .panel-header .panel-title { font-size: .95rem; margin-top: 4px; }
+    .panel-close {
+      position: absolute; top: 14px; right: 16px;
+      background: none; border: none; color: #fff;
+      font-size: 1.5rem; cursor: pointer; opacity: .7; line-height: 1;
+    }
+    .panel-close:hover { opacity: 1; }
+    .panel-body {
+      flex: 1; overflow-y: auto; padding: 20px;
+    }
+    .panel-section { margin-bottom: 18px; }
+    .panel-section-title {
+      font-size: .78rem; font-weight: 700; color: var(--navy);
+      text-transform: uppercase; letter-spacing: .8px;
+      border-bottom: 2px solid var(--gold); padding-bottom: 4px; margin-bottom: 10px;
+    }
+    .panel-field { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+    .panel-field label {
+      flex-shrink: 0; width: 80px; font-size: .78rem; font-weight: 600; color: #666;
+    }
+    .panel-field input, .panel-field select {
+      flex: 1; padding: 7px 10px; border: 1.5px solid #ddd; border-radius: 7px; font-size: .88rem;
+      background: #fff; transition: border-color .15s;
+    }
+    .panel-field input:focus, .panel-field select:focus {
+      outline: none; border-color: var(--navy);
+    }
+    .panel-footer {
+      flex-shrink: 0; padding: 14px 20px;
+      border-top: 1px solid #eee; display: flex; gap: 10px;
+      background: #fafafa;
+    }
+    .panel-msg { padding: 8px 20px 0; }
   </style>
 </head>
 <body>
@@ -605,6 +671,61 @@
     </div>
   </div>
 
+  <!-- ── 도서 상세/수정 슬라이드 패널 ── -->
+  <div class="book-detail-overlay" id="bookDetailOverlay" onclick="closeBookPanel()"></div>
+  <div class="book-detail-panel" id="bookDetailPanel">
+    <div class="panel-header" style="position:relative;">
+      <h3>도서 정보</h3>
+      <div class="panel-callnum" id="panelCallNum">-</div>
+      <div class="panel-title" id="panelTitle">-</div>
+      <button class="panel-close" onclick="closeBookPanel()">✕</button>
+    </div>
+    <div class="panel-body">
+      <div class="panel-section">
+        <div class="panel-section-title">청구기호</div>
+        <div class="panel-field">
+          <label>청구기호</label>
+          <input type="text" id="panelEditCallNum" style="font-family:monospace;font-weight:700;">
+        </div>
+      </div>
+      <div class="panel-section">
+        <div class="panel-section-title">도서 정보</div>
+        <div class="panel-field"><label>도서명</label><input type="text" id="panelEditTitle"></div>
+        <div class="panel-field"><label>저자</label><input type="text" id="panelEditAuthor"></div>
+        <div class="panel-field"><label>출판사</label><input type="text" id="panelEditPublisher"></div>
+        <div class="panel-field"><label>출판연도</label><input type="text" id="panelEditYear" maxlength="4"></div>
+      </div>
+      <div class="panel-section">
+        <div class="panel-section-title">분류 / 상태</div>
+        <div class="panel-field">
+          <label>분류</label>
+          <select id="panelEditCat"><option value="">선택</option></select>
+        </div>
+        <div class="panel-field">
+          <label>상태</label>
+          <select id="panelEditStatus">
+            <option value="대출가능">대출가능</option>
+            <option value="대출중">대출중</option>
+            <option value="분실">분실</option>
+            <option value="폐기">폐기</option>
+          </select>
+        </div>
+      </div>
+      <div class="panel-section">
+        <div class="panel-section-title">진열 / 기타</div>
+        <div class="panel-field"><label>진열위치</label><input type="text" id="panelEditLocation" placeholder="예: A-1"></div>
+        <div class="panel-field"><label>부수</label><input type="number" id="panelEditCopies" min="1"></div>
+        <div class="panel-field"><label>메모</label><input type="text" id="panelEditMemo"></div>
+        <div class="panel-field"><label>등록일</label><input type="text" id="panelRegDate" readonly style="background:#f4f6f8;color:#666;"></div>
+      </div>
+      <div id="panelMsg" class="panel-msg"></div>
+    </div>
+    <div class="panel-footer">
+      <button class="btn btn-primary" id="panelSaveBtn" onclick="savePanelBook()" style="flex:1;">💾 저장</button>
+      <button class="btn btn-secondary" onclick="closeBookPanel()">닫기</button>
+    </div>
+  </div>
+
   <script src="config.js"></script>
   <script src="app.js"></script>
   <script>
@@ -619,7 +740,7 @@
 
     // ── 분류 옵션 채우기 ──
     CONFIG.CATEGORIES.forEach(c => {
-      ['bookCat', 'editCat'].forEach(id => {
+      ['bookCat', 'editCat', 'panelEditCat'].forEach(id => {
         const sel = document.getElementById(id);
         if (!sel) return;
         const opt = document.createElement('option');
@@ -725,13 +846,6 @@
       if (e.key === 'Enter') searchBookInfo();
     });
 
-    // ── 전체 목록 필터 ──
-    function filterList() {
-      const q = document.getElementById('listSearch').value.trim().toLowerCase();
-      document.querySelectorAll('#allBooksAdmin tr').forEach(tr => {
-        tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? '' : 'none';
-      });
-    }
   </script>
 </body>
 </html>
