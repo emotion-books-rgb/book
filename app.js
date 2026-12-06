@@ -441,7 +441,9 @@ function updateCallNum() {
 
 async function suggestNextSerial(cat) {
   try {
-    const books = adminBooks.length ? adminBooks : await fetchSheet(CONFIG.SHEETS.BOOKS);
+    // adminBooks가 없으면 직접 로드
+    if (!adminBooks.length) adminBooks = await fetchSheet(CONFIG.SHEETS.BOOKS);
+    const books = adminBooks;
     const prefix = `${cat}/`;
     const nums = books
       .map(b => b['청구기호'] || '')
