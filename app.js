@@ -210,7 +210,6 @@ function openLoanModal(book) {
   }
   currentBook = book;
   const modal = document.getElementById('loanModal');
-  modal.style.display = 'block';
   modal.classList.add('open');
   document.body.style.overflow = 'hidden';
   document.getElementById('modalBookInfo').innerHTML =
@@ -226,10 +225,7 @@ function openLoanModal(book) {
 
 function closeModal() {
   const modal = document.getElementById('loanModal');
-  if (modal) {
-    modal.style.display = 'none';
-    modal.classList.remove('open');
-  }
+  if (modal) modal.classList.remove('open');
   document.body.style.overflow = '';
   currentBook = null;
 }
