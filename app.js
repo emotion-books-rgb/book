@@ -605,9 +605,19 @@ function selectEditBook(callNum) {
 async function updateBook() {
   if (!editTargetBook) return;
   const btn = document.getElementById('editBookBtn');
-  btn.disabled = true; btn.textContent = '저장 중...';
+  const msgEl = document.getElementById('editBookMsg');
 
   const newCallNum = document.getElementById('editCallNum').value.trim();
+  // 청구기호가 바뀐 경우에만 중복 체크
+  if (newCallNum && newCallNum !== editTargetBook['청구기호']) {
+    const dup = adminBooks.find(b => (b['청구기호'] || '').trim() === newCallNum);
+    if (dup) {
+      msgEl.innerHTML = `<div class="msg-error">⚠️ 청구기호 <strong>${newCallNum}</strong> 이(가) 이미 존재합니다.<br>도서명: ${dup['도서명']} / 저자: ${dup['저자'] || ''}</div>`;
+      return;
+    }
+  }
+
+  btn.disabled = true; btn.textContent = '저장 중...';
   const data = {
     action: 'updateBook',
     청구기호: editTargetBook['청구기호'],
@@ -744,9 +754,19 @@ function closeBookPanel() {
 async function savePanelBook() {
   if (!_panelTargetBook) return;
   const btn = document.getElementById('panelSaveBtn');
-  btn.disabled = true; btn.textContent = '저장 중...';
+  const panelMsg = document.getElementById('panelMsg');
 
   const newCallNum = document.getElementById('panelEditCallNum').value.trim();
+  // 청구기호가 바뀐 경우에만 중복 체크
+  if (newCallNum && newCallNum !== _panelTargetBook['청구기호']) {
+    const dup = adminBooks.find(b => (b['청구기호'] || '').trim() === newCallNum);
+    if (dup) {
+      panelMsg.innerHTML = `<div class="msg-error" style="margin:0;">⚠️ 청구기호 <strong>${newCallNum}</strong> 이(가) 이미 존재합니다.<br>도서명: ${dup['도서명']} / 저자: ${dup['저자'] || ''}</div>`;
+      return;
+    }
+  }
+
+  btn.disabled = true; btn.textContent = '저장 중...';
   const data = {
     action: 'updateBook',
     청구기호: _panelTargetBook['청구기호'],
