@@ -545,6 +545,52 @@ async function addBook() {
   }
 }
 
+// ===== 청구기호 중복 체크 (수정 폼 / 슬라이드 패널 공용) =====
+function checkEditCallNumDup(inputId, warnId) {
+  const warnEl = document.getElementById(warnId);
+  if (!warnEl) return;
+  const val = (document.getElementById(inputId)?.value || '').trim();
+  // 현재 편집 중인 도서의 원래 청구기호
+  const originalCallNum = (editTargetBook?.['청구기호'] || _panelTargetBook?.['청구기호'] || '');
+  if (!val || val === originalCallNum) { warnEl.innerHTML = ''; return; }
+
+  // 분류/일련번호 파트 추출 (예: 섬/001/장 → 섬/001)
+  const parts = val.split('/');
+  const prefix = parts.length >= 2 ? `${parts[0]}/${parts[1]}` : '';
+  if (!prefix) { warnEl.innerHTML = ''; return; }
+
+  const dup = adminBooks.find(b => {
+    const c = (b['청구기호'] || '').trim();
+    return c !== originalCallNum && (c === prefix || c.startsWith(prefix + '/'));
+  });
+
+  if (dup) {
+    // 다음 번호 계산
+    const cat = parts[0];
+    const nums = adminBooks
+      .map(b => (b['청구기호'] || '').trim())
+      .filter(c => c.startsWith(cat + '/'))
+      .map(c => parseInt(c.split('/')[1]) || 0)
+      .filter(n => n > 0);
+    const next = String((nums.length ? Math.max(...nums) : 0) + 1).padStart(3, '0');
+    const suggested = parts.length >= 3 ? `${cat}/${next}/${parts[2]}` : `${cat}/${next}`;
+    warnEl.innerHTML = `<span style="color:#c0392b;font-size:.82rem;">
+      ⚠️ <strong>${prefix}</strong> 이미 사용 중 — ${dup['도서명']}
+      &nbsp;<button type="button" onclick="applyNextSerial('${inputId}','${warnId}','${suggested}')"
+        style="font-size:.78rem;padding:1px 8px;border:1px solid #c0392b;border-radius:4px;background:#fff;color:#c0392b;cursor:pointer;">
+        → ${next} 으로 변경
+      </button>
+    </span>`;
+  } else {
+    warnEl.innerHTML = '';
+  }
+}
+
+function applyNextSerial(inputId, warnId, suggested) {
+  const el = document.getElementById(inputId);
+  if (el) { el.value = suggested; checkEditCallNumDup(inputId, warnId); }
+}
+
 // ===== 도서 변경 탭 =====
 let editTargetBook = null; // 현재 선택된 수정 대상 도서
 

@@ -580,7 +580,8 @@
         <div class="form-grid">
           <div class="form-group">
             <label>청구기호 <span style="font-size:.75rem;color:var(--warn);">⚠ 변경 주의</span></label>
-            <input type="text" id="editCallNum" style="font-family:monospace;">
+            <input type="text" id="editCallNum" style="font-family:monospace;" oninput="checkEditCallNumDup('editCallNum','editCallNumWarn')">
+            <div id="editCallNumWarn" style="margin-top:4px;min-height:18px;"></div>
           </div>
           <div class="form-group">
             <label>도서명</label>
@@ -686,8 +687,9 @@
         <div class="panel-section-title">청구기호</div>
         <div class="panel-field">
           <label>청구기호</label>
-          <input type="text" id="panelEditCallNum" style="font-family:monospace;font-weight:700;">
+          <input type="text" id="panelEditCallNum" style="font-family:monospace;font-weight:700;" oninput="checkEditCallNumDup('panelEditCallNum','panelCallNumWarn')">
         </div>
+        <div id="panelCallNumWarn" style="padding:0 0 4px 90px;min-height:18px;"></div>
       </div>
       <div class="panel-section">
         <div class="panel-section-title">도서 정보</div>
