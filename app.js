@@ -204,8 +204,15 @@ function newBookCard(b) {
 let currentBook = null;
 
 function openLoanModal(book) {
+  // 청구기호(string)로 호출된 경우 allBooks에서 찾기
+  if (typeof book === 'string') {
+    book = allBooks.find(b => (b['청구기호'] || '').trim() === book.trim()) || { '도서명': book, '상태': '' };
+  }
   currentBook = book;
-  document.getElementById('loanModal').style.display = 'block';
+  const modal = document.getElementById('loanModal');
+  modal.style.display = 'block';
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
   document.getElementById('modalBookInfo').innerHTML =
     `<strong>${book['도서명']}</strong><br>저자: ${book['저자'] || '-'} | 청구기호: ${book['청구기호'] || '-'}<br>상태: <span class="status-badge ${book['상태'] === '대출가능' ? 'badge-available' : 'badge-loaned'}">${book['상태'] || '-'}</span>`;
   document.getElementById('loanMsg').innerHTML = '';
@@ -218,8 +225,39 @@ function openLoanModal(book) {
 }
 
 function closeModal() {
-  document.getElementById('loanModal').style.display = 'none';
+  const modal = document.getElementById('loanModal');
+  if (modal) {
+    modal.style.display = 'none';
+    modal.classList.remove('open');
+  }
+  document.body.style.overflow = '';
   currentBook = null;
+}
+
+// Raw 버전: 콜백으로 데이터 넘김 (index.html 커스텀 렌더러용)
+async function loadNewBooksRaw(cb) {
+  try {
+    const books = allBooks.length ? allBooks : await fetchSheet(CONFIG.SHEETS.BOOKS);
+    const newBooks = books.filter(b => {
+      const v = (b['신간'] || '').trim().toLowerCase();
+      return v === 'y' || v === 'yes' || v === '신간' || v === 'true' || v === '✓' || v === '예';
+    });
+    cb(newBooks.slice(0, 6));
+  } catch (e) { cb([]); }
+}
+
+async function loadReviewsRaw(limit, cb) {
+  try {
+    const data = await fetchSheet(CONFIG.SHEETS.REVIEWS);
+    const reviews = [...data].reverse().slice(0, limit).map(r => ({
+      '도서명': r['도서명'] || '',
+      '이름': r['이름'] || r['작성자'] || '익명',
+      '별점': r['별점'] || 5,
+      '날짜': r['작성일'] || '',
+      '후기내용': (r['후기'] || '').replace(/\n/g, ' '),
+    }));
+    cb(reviews);
+  } catch (e) { cb([]); }
 }
 
 async function submitLoan() {

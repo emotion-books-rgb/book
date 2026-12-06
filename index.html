@@ -5,120 +5,354 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>서대문교회 작은도서관</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    /* ===== 인라인 보완 스타일 ===== */
+    .hero-inner { max-width: 640px; margin: 0 auto; }
+    .hero-eyebrow {
+      display: inline-block;
+      background: rgba(200,168,107,0.2);
+      border: 1px solid rgba(200,168,107,0.4);
+      color: var(--gold);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 4px 14px;
+      border-radius: 20px;
+      margin-bottom: 14px;
+      text-transform: uppercase;
+    }
+    .hero p { font-size: 0.98rem; margin-bottom: 28px; }
+
+    /* 섹션 타이틀 */
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .section-title h2 {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--navy);
+      margin: 0;
+    }
+    .section-title .badge {
+      background: var(--gold);
+      color: var(--navy);
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 20px;
+    }
+    .section-divider {
+      border: none;
+      border-top: 2px solid var(--border);
+      margin: 28px 0;
+    }
+
+    /* 신간 가로 스크롤 */
+    .new-books-scroll {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .new-books-scroll::-webkit-scrollbar { display: none; }
+    .new-book-card {
+      min-width: 180px;
+      max-width: 180px;
+      flex-shrink: 0;
+    }
+    .new-book-spine {
+      width: 100%;
+      height: 110px;
+      background: linear-gradient(135deg, var(--navy) 60%, var(--navy-light));
+      border-radius: 8px 2px 2px 8px;
+      display: flex;
+      align-items: flex-end;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      position: relative;
+      box-shadow: 3px 3px 10px rgba(0,0,0,0.18);
+    }
+    .new-book-spine-title {
+      font-size: 0.72rem;
+      color: rgba(255,255,255,0.85);
+      font-weight: 700;
+      line-height: 1.3;
+      word-break: keep-all;
+    }
+    .new-book-spine-line {
+      position: absolute;
+      left: 10px; top: 0; bottom: 0;
+      width: 2px;
+      background: var(--gold);
+      opacity: 0.6;
+      border-radius: 2px;
+    }
+
+    /* 독자추천 카드 */
+    .review-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+      margin-bottom: 8px;
+    }
+    .review-card-new {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      cursor: default;
+      transition: box-shadow 0.15s;
+    }
+    .review-card-new:hover { box-shadow: 0 4px 16px rgba(26,39,68,0.1); }
+    .rcn-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .rcn-stars { color: var(--gold); font-size: 0.95rem; }
+    .rcn-date { font-size: 0.72rem; color: #bbb; }
+    .rcn-text { font-size: 0.88rem; color: #444; line-height: 1.65; margin-bottom: 12px; }
+    .rcn-book { font-size: 0.78rem; color: var(--navy); font-weight: 700; }
+    .rcn-author { font-size: 0.75rem; color: var(--text-muted); }
+
+    /* 통계 (새 디자인) */
+    .stats-band {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .stat-tile {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 18px 16px;
+      text-align: center;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+      border-bottom: 3px solid var(--navy);
+    }
+    .stat-tile .num { font-size: 2rem; font-weight: 800; color: var(--navy); line-height: 1; }
+    .stat-tile .lbl { font-size: 0.75rem; color: var(--text-muted); margin-top: 5px; font-weight: 500; }
+
+    /* 검색 + 필터 묶음 */
+    .search-section { margin-bottom: 20px; }
+
+    /* 모달 */
+    .loan-modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.48); z-index: 1000;
+      align-items: flex-start; justify-content: center;
+      padding-top: 40px; overflow-y: auto;
+    }
+    .loan-modal-overlay.open { display: flex; }
+    .loan-modal-box {
+      background: white; max-width: 480px; width: 94%;
+      border-radius: 16px; padding: 28px;
+      position: relative; margin-bottom: 40px;
+      box-shadow: 0 12px 48px rgba(0,0,0,0.22);
+      animation: slideUp .22s ease;
+    }
+    .loan-modal-box h2 { margin-bottom: 20px; color: var(--navy); font-size: 1.1rem; }
+    .modal-book-info {
+      background: #f4f6fa; padding: 14px; border-radius: 8px;
+      margin-bottom: 20px; font-size: 0.9rem;
+      border-left: 3px solid var(--gold);
+    }
+
+    /* 도서카드 그리드 조정 */
+    #booksContainer .book-card { transition: transform 0.15s, box-shadow 0.15s; }
+    .btn-loan {
+      display: block; width: 100%; margin-top: 14px;
+      padding: 8px; border: 1.5px solid var(--navy);
+      border-radius: 8px; background: white; color: var(--navy);
+      font-weight: 700; font-size: 0.82rem; cursor: pointer;
+      font-family: inherit; transition: all 0.18s;
+    }
+    .btn-loan:hover { background: var(--navy); color: white; }
+    .btn-loan.unavailable { border-color: #ccc; color: #aaa; cursor: not-allowed; }
+    .btn-loan.unavailable:hover { background: white; color: #aaa; }
+  </style>
 </head>
 <body>
-  <header>
-    <div class="header-inner">
-      <div class="logo">📚 서대문교회 작은도서관</div>
-      <nav>
-        <a href="index.html" class="active">도서 목록</a>
-        <a href="newbooks.html" id="navNewBooks">🆕 신간 소개</a>
-        <a href="mybooks.html">내 대출현황</a>
-        <a href="books/index.html">도서 신청</a>
-        <a href="https://schurch.kr" target="_blank">🏠 서대문교회</a>
-      </nav>
-    </div>
-  </header>
 
-  <div class="hero">
-    <h1>서대문교회 작은도서관</h1>
+<header>
+  <div class="header-inner">
+    <div class="logo">📚 서대문교회 작은도서관</div>
+    <nav>
+      <a href="index.html" class="active">홈</a>
+      <a href="newbooks.html" id="navNewBooks">신간</a>
+      <a href="mybooks.html">내 대출</a>
+      <a href="books/index.html">도서 신청</a>
+      <a href="https://schurch.kr" target="_blank">교회</a>
+    </nav>
+  </div>
+</header>
+
+<!-- 히어로 -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">✦ Seodaemun Church Library</div>
+    <h1>서대문교회<br>작은도서관</h1>
     <p>신앙의 깊이를 더하는 책들을 만나보세요</p>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="num" id="totalBooks">-</div>
+        <div class="lbl">전체 도서</div>
+      </div>
+      <div class="hero-stat">
+        <div class="num" id="availableBooks">-</div>
+        <div class="lbl">대출 가능</div>
+      </div>
+      <div class="hero-stat">
+        <div class="num" id="loanedBooks">-</div>
+        <div class="lbl">대출 중</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main>
+  <!-- 신간 소개 -->
+  <div class="new-books-section" id="newBooksSection" style="display:none;">
+    <div class="section-title">
+      <h2>신간 소개</h2>
+      <span class="badge">NEW</span>
+    </div>
+    <div id="newBooksList" class="new-books-scroll"></div>
+    <hr class="section-divider">
   </div>
 
-  <main>
-    <!-- 신간 소개 -->
-    <div class="new-books-section" id="newBooksSection" style="display:none;">
-      <div class="section-header">
-        <h2>🆕 신간 소개</h2>
-        <span class="section-sub">새로 들어온 책들을 만나보세요</span>
-      </div>
-      <div id="newBooksList" class="new-books-list"></div>
+  <!-- 독자추천도서 -->
+  <div id="reviewSection" style="display:none;">
+    <div class="section-title">
+      <h2>독자추천도서</h2>
     </div>
+    <div id="reviewList" class="review-grid"></div>
+    <hr class="section-divider">
+  </div>
 
-    <!-- 독자후기 미리보기 -->
-    <div class="review-section">
-      <div class="review-header">
-        <h2> 독자추천도서 </h2>
-      </div>
-      <div id="reviewList" class="review-list"></div>
+  <!-- 검색 + 필터 -->
+  <div class="search-section">
+    <div class="section-title" style="margin-bottom:12px;">
+      <h2>도서 목록</h2>
     </div>
-
-    <!-- 통계 -->
-    <div class="stats-row" id="statsRow">
-      <div class="stat-card">
-        <div class="stat-num" id="totalBooks">-</div>
-        <div class="stat-label">전체 도서</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-num" id="availableBooks">-</div>
-        <div class="stat-label">대출 가능</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-num" id="loanedBooks">-</div>
-        <div class="stat-label">대출 중</div>
-      </div>
-    </div>
-
-    <!-- 검색 -->
     <div class="search-bar">
-      <input type="text" id="searchInput" placeholder="도서명, 저자, 출판사로 검색..." onkeydown="if(event.key==='Enter') searchBooks()">
-      <button onclick="searchBooks()">검색</button>
+      <input type="text" id="searchInput" placeholder="도서명, 저자, 출판사로 검색..."
+             onkeydown="if(event.key==='Enter') searchBooks()">
+      <button onclick="searchBooks()">🔍 검색</button>
     </div>
-
-    <!-- 분류 필터 -->
     <div class="filter-bar" id="categoryFilter">
       <button class="filter-btn active" onclick="filterCategory('all', this)">전체</button>
     </div>
-
-    <!-- 도서 목록 -->
-    <div id="booksContainer">
-      <div class="loading">도서 목록을 불러오는 중...</div>
-    </div>
-  </main>
-
-  <footer>
-    <p>서대문교회 작은도서관 | 문의: 김남우 형제</p>
-  </footer>
-
-  <!-- 대출 신청 모달 -->
-  <div id="loanModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; overflow-y:auto;">
-    <div style="background:white; max-width:480px; margin:40px auto; border-radius:12px; padding:28px; position:relative;">
-      <h2 style="margin-bottom:20px; color:#3a5a3a;">📖 대출 신청</h2>
-      <div id="modalBookInfo" style="background:#f8f9f8; padding:14px; border-radius:8px; margin-bottom:20px; font-size:0.9rem;"></div>
-      <div class="form-section">
-        <div class="form-group">
-          <label>이름 <span class="required">*</span></label>
-          <input type="text" id="loanName" placeholder="홍길동">
-        </div>
-        <div class="form-group">
-          <label>연락처 <span class="required">*</span></label>
-          <input type="tel" id="loanPhone" placeholder="010-0000-0000">
-        </div>
-        <div class="form-group">
-          <label>소속 부서</label>
-          <select id="loanDept">
-            <option value="">선택 안함</option>
-            <option>학생부</option>
-            <option>주일학교</option>
-            <option>청년부</option>
-            <option>장년부</option>
-          </select>
-        </div>
-      </div>
-      <div id="loanMsg"></div>
-      <div style="display:flex; gap:10px; margin-top:16px;">
-        <button class="btn btn-primary" onclick="submitLoan()" id="loanSubmitBtn">대출 신청</button>
-        <button class="btn btn-secondary" onclick="closeModal()">취소</button>
-      </div>
-    </div>
   </div>
 
-  <script src="config.js"></script>
-  <script src="app.js"></script>
-  <script>
-    loadBooks();
+  <!-- 도서 목록 -->
+  <div id="booksContainer">
+    <div class="loading">📚 도서 목록을 불러오는 중...</div>
+  </div>
+</main>
+
+<footer>
+  <p><strong>서대문교회 작은도서관</strong> | 문의: 김남우 형제</p>
+</footer>
+
+<!-- 대출 신청 모달 -->
+<div id="loanModal" class="loan-modal-overlay">
+  <div class="loan-modal-box">
+    <h2>📖 대출 신청</h2>
+    <div id="modalBookInfo" class="modal-book-info"></div>
+    <div class="form-section">
+      <div class="form-group">
+        <label>이름 <span class="required">*</span></label>
+        <input type="text" id="loanName" placeholder="홍길동">
+      </div>
+      <div class="form-group">
+        <label>연락처 <span class="required">*</span></label>
+        <input type="tel" id="loanPhone" placeholder="010-0000-0000">
+      </div>
+      <div class="form-group">
+        <label>소속 부서</label>
+        <select id="loanDept">
+          <option value="">선택 안함</option>
+          <option>학생부</option>
+          <option>주일학교</option>
+          <option>청년부</option>
+          <option>장년부</option>
+        </select>
+      </div>
+    </div>
+    <div id="loanMsg"></div>
+    <div style="display:flex; gap:10px; margin-top:16px;">
+      <button class="btn btn-primary" onclick="submitLoan()" id="loanSubmitBtn">대출 신청</button>
+      <button class="btn btn-secondary" onclick="closeModal()">취소</button>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+  // 모달 open/close 클래스 방식으로 변경
+  function openModal() {
+    document.getElementById('loanModal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeModal() {
+    document.getElementById('loanModal').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  document.getElementById('loanModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // 독자후기 렌더 오버라이드: review-grid 용
+  function renderReviewsNew(reviews) {
+    const list = document.getElementById('reviewList');
+    const sec = document.getElementById('reviewSection');
+    if (!reviews || reviews.length === 0) { sec.style.display = 'none'; return; }
+    sec.style.display = '';
+    list.innerHTML = reviews.map(r => {
+      const stars = '★'.repeat(parseInt(r['별점']||5)) + '☆'.repeat(5-parseInt(r['별점']||5));
+      return `<div class="review-card-new">
+        <div class="rcn-top">
+          <span class="rcn-stars">${stars}</span>
+          <span class="rcn-date">${(r['날짜']||'').slice(0,10)}</span>
+        </div>
+        <div class="rcn-text">${r['후기내용']||''}</div>
+        <div class="rcn-book">📗 ${r['도서명']||''}</div>
+        <div class="rcn-author">— ${r['이름']||'익명'}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // 신간 렌더 오버라이드: 책등(spine) 카드
+  function renderNewBooksNew(books) {
+    const list = document.getElementById('newBooksList');
+    const sec = document.getElementById('newBooksSection');
+    if (!books || books.length === 0) { sec.style.display = 'none'; return; }
+    sec.style.display = '';
+    list.innerHTML = books.map(b => `
+      <div class="new-book-card book-card-clickable" onclick="openLoanModal('${(b['청구기호']||'').replace(/'/g,"\\'")}')">
+        <div class="new-book-spine">
+          <div class="new-book-spine-line"></div>
+          <div class="new-book-spine-title">${b['도서명']||''}</div>
+        </div>
+        <div class="new-book-title" style="font-size:.88rem;font-weight:700;color:var(--text);margin-bottom:3px;line-height:1.3;">${b['도서명']||''}</div>
+        <div class="new-book-author" style="font-size:.78rem;color:var(--text-muted);">${b['저자']||''}</div>
+      </div>`).join('');
+  }
+
+  loadBooks();
+  // 신간/후기를 직접 불러와 새 렌더러로 출력
+  if (typeof loadNewBooksRaw === 'function') {
+    loadNewBooksRaw(renderNewBooksNew);
+  } else {
     loadNewBooks();
+  }
+  if (typeof loadReviewsRaw === 'function') {
+    loadReviewsRaw(3, renderReviewsNew);
+  } else {
     loadReviews(3);
-  </script>
+  }
+</script>
 </body>
 </html>
