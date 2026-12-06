@@ -434,36 +434,38 @@ function onCatChange() {
 function updateCallNum() {
   const cat = document.getElementById('bookCat')?.value || '';
   const author = document.getElementById('bookAuthorCode')?.value || '';
-  const serial = document.getElementById('bookSerial')?.value || '';
+  const serial = String(document.getElementById('bookSerial')?.value || '').trim();
+  const serialPadded = serial ? String(parseInt(serial) || 1).padStart(3, '0') : '';
+  const preview = document.getElementById('bookCallNumPreview');
   const callNum = document.getElementById('bookCallNum');
-  if (callNum) callNum.value = cat && serial ? `${cat}/${serial.padStart(3,'0')}${author ? '/' + author : ''}` : '';
+  const val = cat && serialPadded ? `${cat}/${serialPadded}${author ? '/' + author : ''}` : '';
+  if (preview) preview.textContent = val || '-';
+  if (callNum) callNum.value = val;
 }
 
 async function suggestNextSerial(cat) {
   try {
     // adminBooks가 없으면 직접 로드
     if (!adminBooks.length) adminBooks = await fetchSheet(CONFIG.SHEETS.BOOKS);
-    const books = adminBooks;
     const prefix = `${cat}/`;
-    const nums = books
-      .map(b => b['청구기호'] || '')
+    const nums = adminBooks
+      .map(b => (b['청구기호'] || '').trim())
       .filter(c => c.startsWith(prefix))
       .map(c => {
+        // 형식: 분류/번호/성 또는 분류/성/번호
         const parts = c.split('/');
-        // 새 형식: 분류/번호/성 → parts[1]이 숫자
-        // 구 형식: 분류/성/번호 → parts[2]가 숫자
         const n1 = parseInt(parts[1]) || 0;
         const n2 = parseInt(parts[2]) || 0;
         return Math.max(n1, n2);
-      });
+      })
+      .filter(n => n > 0);
     const next = nums.length ? Math.max(...nums) + 1 : 1;
     const serialEl = document.getElementById('bookSerial');
     if (serialEl) {
-      // 분류 변경 시 항상 추천값으로 덮어씀
       serialEl.value = String(next).padStart(3, '0');
-      updateCallNum();
+      updateCallNum(); // 미리보기도 즉시 갱신
     }
-  } catch (e) { /* 무시 */ }
+  } catch (e) { console.error('일련번호 추천 오류', e); }
 }
 
 async function addBook() {
