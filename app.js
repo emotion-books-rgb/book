@@ -441,6 +441,20 @@ function updateCallNum() {
   const val = cat && serialPadded ? `${cat}/${serialPadded}${author ? '/' + author : ''}` : '';
   if (preview) preview.textContent = val || '-';
   if (callNum) callNum.value = val;
+
+  // 분류/일련번호 중복 실시간 체크
+  const warnEl = document.getElementById('callNumDupWarn');
+  if (warnEl) {
+    if (cat && serialPadded && adminBooks.length) {
+      const prefix = `${cat}/${serialPadded}`;
+      const dup = adminBooks.find(b => (b['청구기호'] || '').startsWith(prefix + '/') || (b['청구기호'] || '') === prefix);
+      warnEl.innerHTML = dup
+        ? `<span style="color:#c0392b;font-size:.82rem;">⚠️ ${cat}/${serialPadded} 이미 사용 중 — ${dup['도서명']}</span>`
+        : '';
+    } else {
+      warnEl.innerHTML = '';
+    }
+  }
 }
 
 async function suggestNextSerial(cat) {
