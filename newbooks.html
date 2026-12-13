@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>신간 소개 - 서대문교회 도서관</title>
-  <link rel="stylesheet" href="style.css?v=202612131120">
+  <link rel="stylesheet" href="style.css?v=202612131150">
   <style>
     /* ===== 신간 소개 페이지 전용 ===== */
     .nb-hero {
@@ -204,7 +204,7 @@
   <header>
     <div class="header-inner">
     <a class="logo" href="index.html">📚 서대문교회 도서관</a>
-    <button class="menu-toggle" id="menuToggle" aria-label="메뉴 열기" aria-expanded="false" onclick="toggleMenu()">☰</button>
+    <a class="church-link" href="https://schurch.kr" target="_blank">교회 홈</a>
     <nav id="mainNav">
       <a href="index.html">홈</a>
       <a href="newbooks.html" class="active">신간</a>
@@ -430,5 +430,12 @@ function toggleMenu(force){
 }
 document.addEventListener('click',e=>{if(!e.target.closest('header'))toggleMenu(false);});
 </script>
+<nav class="bottom-nav" aria-label="하단 메뉴">
+  <a href="index.html"><span class="ti">🏠</span><span class="tl">홈</span></a>
+  <a href="newbooks.html" class="active"><span class="ti">🆕</span><span class="tl">신간</span></a>
+  <a href="mybooks.html"><span class="ti">📖</span><span class="tl">내 대출</span></a>
+  <a href="books/index.html"><span class="ti">✍️</span><span class="tl">도서 신청</span></a>
+  <a href="books/status.html"><span class="ti">📋</span><span class="tl">신청 현황</span></a>
+</nav>
 </body>
 </html>
