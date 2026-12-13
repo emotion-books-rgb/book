@@ -4,18 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>신청 현황 | 서대문교회 도서신청</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=202612131110">
 </head>
 <body>
 
   <header>
     <div class="header-inner">
       <div class="logo">✝ 서대문교회</div>
-      <nav>
+      <button class="menu-toggle" id="menuToggle" aria-label="메뉴 열기" aria-expanded="false" onclick="toggleMenu()">☰</button>
+      <nav id="mainNav">
         <a href="index.html">도서 신청</a>
         <a href="status.html" class="active">신청 현황</a>
         <a href="../">📚 도서관</a>
-        <a href="https://schurch.kr" target="_blank">🏠 서대문교회</a>
+        <a href="https://schurch.kr" target="_blank">서대문교회 홈</a>
       </nav>
     </div>
   </header>
@@ -68,6 +69,14 @@
     <p>서대문교회 | 문의: 김남우 형제</p>
   </footer>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=202612131110"></script>
+  <script>
+  function toggleMenu(force){
+    const n=document.getElementById('mainNav'),b=document.getElementById('menuToggle');
+    const open=typeof force==='boolean'?force:!n.classList.contains('open');
+    n.classList.toggle('open',open); b.textContent=open?'✕':'☰'; b.setAttribute('aria-expanded',open);
+  }
+  document.addEventListener('click',e=>{if(!e.target.closest('header'))toggleMenu(false);});
+  </script>
 </body>
 </html>

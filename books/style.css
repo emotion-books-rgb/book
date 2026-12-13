@@ -3,7 +3,7 @@
 
 body {
   font-family: 'Apple SD Gothic Neo', '맑은 고딕', sans-serif;
-  background: #f8f6f2;
+  background: #F4F6FA;
   color: #333;
   min-height: 100vh;
   display: flex;
@@ -12,7 +12,7 @@ body {
 
 /* ===== 헤더 ===== */
 header {
-  background: #2c5f8a;
+  background: #1A2744;
   color: white;
   padding: 0 20px;
   box-shadow: 0 2px 8px rgba(0,0,0,0.2);
@@ -51,7 +51,7 @@ nav a:hover {
 
 /* ===== 히어로 ===== */
 .hero {
-  background: linear-gradient(135deg, #2c5f8a, #4a8ab5);
+  background: linear-gradient(135deg, #1A2744, #2e4080);
   color: white;
   text-align: center;
   padding: 40px 20px;
@@ -95,8 +95,8 @@ input, select, textarea {
 
 input:focus, select:focus, textarea:focus {
   outline: none;
-  border-color: #2c5f8a;
-  box-shadow: 0 0 0 3px rgba(44, 95, 138, 0.1);
+  border-color: #1A2744;
+  box-shadow: 0 0 0 3px rgba(26,39,68,0.1);
 }
 
 small {
@@ -111,7 +111,7 @@ textarea { resize: vertical; }
 button[type="submit"] {
   width: 100%;
   padding: 14px;
-  background: #2c5f8a;
+  background: #1A2744;
   color: white;
   border: none;
   border-radius: 8px;
@@ -122,7 +122,7 @@ button[type="submit"] {
   transition: background 0.2s;
 }
 
-button[type="submit"]:hover { background: #1e4a6e; }
+button[type="submit"]:hover { background: #243460; }
 button[type="submit"]:disabled {
   background: #aaa;
   cursor: not-allowed;
@@ -140,7 +140,7 @@ button[type="submit"]:disabled {
 }
 
 .success-msg a {
-  color: #2c5f8a;
+  color: #1A2744;
   font-weight: 600;
 }
 
@@ -183,9 +183,9 @@ button[type="submit"]:disabled {
 
 .filter-btn.active,
 .filter-btn:hover {
-  background: #2c5f8a;
+  background: #1A2744;
   color: white;
-  border-color: #2c5f8a;
+  border-color: #1A2744;
 }
 
 .loading {
@@ -205,7 +205,7 @@ table {
 }
 
 thead {
-  background: #2c5f8a;
+  background: #1A2744;
   color: white;
 }
 
@@ -218,7 +218,7 @@ th, td {
 th { font-weight: 600; }
 
 tbody tr:nth-child(even) { background: #f8f9fa; }
-tbody tr:hover { background: #e8f0f7; }
+tbody tr:hover { background: #eef1f8; }
 
 /* 상태 뱃지 */
 .badge {
@@ -243,23 +243,75 @@ tbody tr:hover { background: #e8f0f7; }
 
 /* ===== 푸터 ===== */
 footer {
-  background: #2c5f8a;
+  background: #1A2744;
   color: rgba(255,255,255,0.7);
   text-align: center;
   padding: 16px;
   font-size: 0.85rem;
 }
 
+/* ===== 포인트 ===== */
+.logo { color: #C8A86B; }
+nav a.active, nav a:hover { background: rgba(200,168,107,0.2); color: #C8A86B; }
+.hero { padding: 36px 20px; }
+.hero h1 { font-size: 1.6rem; font-weight: 800; }
+footer { color: rgba(255,255,255,0.55); }
+header { position: sticky; top: 0; z-index: 100; }
+.menu-toggle {
+  display: none;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(200,168,107,0.5);
+  color: #C8A86B;
+  width: 42px; height: 42px;
+  border-radius: 10px;
+  font-size: 1.3rem; cursor: pointer; line-height: 1;
+}
+
 /* ===== 모바일 ===== */
-@media (max-width: 600px) {
-  .hero h1 { font-size: 1.4rem; }
-
-  table { font-size: 0.82rem; }
-  th, td { padding: 8px 10px; }
-
-  /* 모바일에서 일부 컬럼 숨김 */
-  th:nth-child(4), td:nth-child(4),
-  th:nth-child(7), td:nth-child(7) {
+@media (max-width: 720px) {
+  .header-inner { height: 56px; position: relative; }
+  .logo { font-size: 1rem; }
+  .menu-toggle { display: block; }
+  header nav {
     display: none;
+    position: absolute; top: 56px; left: -20px; right: -20px;
+    background: #1A2744;
+    flex-direction: column;
+    padding: 8px 16px 14px;
+    border-top: 1px solid rgba(200,168,107,0.3);
+    box-shadow: 0 10px 24px rgba(0,0,0,0.3);
   }
+  header nav.open { display: flex; }
+  header nav a {
+    margin-left: 0; padding: 14px 12px; font-size: 1rem; border-radius: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  header nav a:last-child { border-bottom: none; }
+
+  .hero { padding: 28px 16px; }
+  .hero h1 { font-size: 1.35rem; }
+  .form-section, .status-section { margin: 20px auto; padding: 0 16px 32px; }
+  input, select, textarea { font-size: 16px; } /* iOS 확대 방지 */
+
+  .filter-bar { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+  .filter-bar::-webkit-scrollbar { display: none; }
+  .filter-btn { white-space: nowrap; flex-shrink: 0; }
+
+  /* 신청 현황: 표 → 카드 */
+  table, thead, tbody, tr, td { display: block; }
+  thead { display: none; }
+  table { background: transparent; box-shadow: none; }
+  tbody tr {
+    background: white !important;
+    border-radius: 12px;
+    border-top: 3px solid #1A2744;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  td { padding: 4px 0; font-size: 0.88rem; display: flex; justify-content: space-between; gap: 12px; }
+  td::before { content: attr(data-label); color: #6b7a99; font-size: 0.8rem; flex-shrink: 0; }
+  td:first-child { display: none; }
+  td:nth-child(3) { font-size: 1rem; padding-bottom: 8px; }
+  td:nth-child(3)::before { display: none; }
 }

@@ -150,12 +150,12 @@ function renderTable(data, statusFilter) {
     const status = row['상태'] || '신청중';
     tr.innerHTML = `
       <td>${filtered.length - i}</td>
-      <td>${row['신청일'] || ''}</td>
+      <td data-label="신청일">${row['신청일'] || ''}</td>
       <td><strong>${row['도서명'] || ''}</strong></td>
-      <td>${row['저자'] || ''}</td>
-      <td>${row['부서'] || ''}</td>
-      <td><span class="badge badge-${status}">${status}</span></td>
-      <td>${row['처리일'] || '-'}</td>
+      <td data-label="저자">${row['저자'] || ''}</td>
+      <td data-label="부서">${row['부서'] || ''}</td>
+      <td data-label="상태"><span class="badge badge-${status}">${status}</span></td>
+      <td data-label="처리일">${row['처리일'] || '-'}</td>
     `;
     tableBody.appendChild(tr);
   });
