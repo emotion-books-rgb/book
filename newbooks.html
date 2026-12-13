@@ -204,13 +204,14 @@
   <header>
     <div class="header-inner">
       <div class="logo">📚 서대문교회 도서관</div>
-      <nav>
-        <a href="index.html">도서 목록</a>
-        <a href="newbooks.html" class="active">🆕 신간 소개</a>
-        <a href="mybooks.html">내 대출현황</a>
-        <a href="books/index.html">도서 신청</a>
-        <a href="https://schurch.kr" target="_blank">🏠 서대문교회</a>
-      </nav>
+    <button class="menu-toggle" id="menuToggle" aria-label="메뉴 열기" aria-expanded="false" onclick="toggleMenu()">☰</button>
+    <nav id="mainNav">
+      <a href="index.html">홈</a>
+      <a href="newbooks.html" class="active">신간 소개</a>
+      <a href="mybooks.html">내 대출현황</a>
+      <a href="books/index.html">도서 신청</a>
+      <a href="https://schurch.kr" target="_blank">서대문교회 홈</a>
+    </nav>
     </div>
   </header>
 
@@ -418,5 +419,15 @@
 
     render();
   </script>
+<script>
+function toggleMenu(force){
+  const n=document.getElementById('mainNav'),b=document.getElementById('menuToggle');
+  const open=typeof force==='boolean'?force:!n.classList.contains('open');
+  n.classList.toggle('open',open);
+  b.textContent=open?'✕':'☰';
+  b.setAttribute('aria-expanded',open);
+}
+document.addEventListener('click',e=>{if(!e.target.closest('header'))toggleMenu(false);});
+</script>
 </body>
 </html>
