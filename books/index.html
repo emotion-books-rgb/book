@@ -4,21 +4,23 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>도서신청 | 서대문교회</title>
-  <link rel="stylesheet" href="style.css?v=202612131110">
+  <link rel="stylesheet" href="style.css?v=202612131120">
 </head>
 <body>
 
   <!-- 헤더 -->
   <header>
     <div class="header-inner">
-      <div class="logo">✝ 서대문교회</div>
-      <button class="menu-toggle" id="menuToggle" aria-label="메뉴 열기" aria-expanded="false" onclick="toggleMenu()">☰</button>
-      <nav id="mainNav">
-        <a href="index.html" class="active">도서 신청</a>
-        <a href="status.html">신청 현황</a>
-        <a href="../">📚 도서관</a>
-        <a href="https://schurch.kr" target="_blank">서대문교회 홈</a>
-      </nav>
+    <a class="logo" href="../index.html">📚 서대문교회 도서관</a>
+    <button class="menu-toggle" id="menuToggle" aria-label="메뉴 열기" aria-expanded="false" onclick="toggleMenu()">☰</button>
+    <nav id="mainNav">
+      <a href="../index.html">홈</a>
+      <a href="../newbooks.html">신간</a>
+      <a href="../mybooks.html">내 대출</a>
+      <a href="../books/index.html" class="active">도서 신청</a>
+      <a href="../books/status.html">신청 현황</a>
+      <a href="https://schurch.kr" target="_blank">교회 홈</a>
+    </nav>
     </div>
   </header>
 
@@ -99,7 +101,7 @@
     <p>서대문교회 | 문의: 김남우 형제</p>
   </footer>
 
-  <script src="app.js?v=202612131110"></script>
+  <script src="app.js?v=202612131120"></script>
   <script>
   function toggleMenu(force){
     const n=document.getElementById('mainNav'),b=document.getElementById('menuToggle');

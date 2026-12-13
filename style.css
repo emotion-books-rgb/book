@@ -485,3 +485,5 @@ footer strong { color: var(--gold); }
   .hero-stat:last-child { border-right: none !important; }
   .hero-stat .num { font-size: 1.35rem; }
 }
+
+.logo { text-decoration: none; }

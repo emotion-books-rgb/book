@@ -315,3 +315,9 @@ header { position: sticky; top: 0; z-index: 100; }
   td:nth-child(3) { font-size: 1rem; padding-bottom: 8px; }
   td:nth-child(3)::before { display: none; }
 }
+
+.logo { text-decoration: none; }
+.header-inner { max-width: 1040px; }
+header { padding: 0 24px; }
+nav a { margin-left: 2px; padding: 6px 13px; font-size: 0.85rem; }
+@media (max-width: 720px) { header nav a { font-size: 1rem; padding: 14px 12px; } }
