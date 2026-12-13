@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>관리자 - 서대문교회 도서관</title>
-  <link rel="stylesheet" href="style.css?v=202612131120">
+  <link rel="stylesheet" href="style.css?v=202612131125">
   <style>
     :root {
       --navy: #1A2744;
@@ -310,6 +310,22 @@
       letter-spacing: .5px;
     }
 
+
+    /* ── 모바일 정리 ── */
+    html, body { max-width: 100%; overflow-x: hidden; }
+    .tab-panel .card, .tab-panel { max-width: 100%; }
+    .table-scroll, .tab-panel table { max-width: 100%; }
+    @media (max-width: 720px) {
+      .admin-header { padding: 0 16px; }
+      .admin-header nav { display: none; left: 0 !important; right: 0 !important; top: 56px !important; }
+      .admin-header nav.open { display: flex; }
+      .admin-header nav a { font-size: 1rem; padding: 14px 12px; }
+      .admin-header nav a.active { background: rgba(200,168,107,.2); color: var(--gold); }
+      .dashboard { padding: 16px; }
+      .tab-bar { padding: 0; }
+      .tab-btn { flex: 1; padding: 12px 2px; font-size: .76rem; text-align: center; }
+    }
+
     /* ── 반응형 ── */
     @media (max-width: 600px) {
       .stats-grid { grid-template-columns: repeat(2, 1fr); }
@@ -317,7 +333,6 @@
       .form-grid.cols3 { grid-template-columns: 1fr 1fr; }
       .tab-btn { padding: 12px 12px; font-size: .8rem; }
       .tab-panel { padding: 16px; }
-      .admin-header nav a { padding: 5px 8px; font-size: .78rem; }
     }
 
     .empty-row td { text-align: center; color: #aaa; padding: 24px; font-size: .88rem; }
@@ -396,10 +411,12 @@
   <!-- 헤더 -->
   <header class="admin-header">
     <div class="logo">📚 <span>서대문교회</span> 도서관 관리</div>
-    <nav>
-      <a href="index.html">도서 목록</a>
+    <button class="menu-toggle" id="menuToggle" aria-label="메뉴 열기" aria-expanded="false" onclick="toggleMenu()">☰</button>
+    <nav id="mainNav">
+      <a href="index.html">홈</a>
+      <a href="books/status.html">신청 현황</a>
       <a href="admin.html" class="active">관리자</a>
-      <a href="https://schurch.kr" target="_blank">🏠 교회</a>
+      <a href="https://schurch.kr" target="_blank">교회 홈</a>
     </nav>
   </header>
 
@@ -730,7 +747,7 @@
   </div>
 
   <script src="config.js"></script>
-  <script src="app.js?v=202612131120"></script>
+  <script src="app.js?v=202612131125"></script>
   <script>
     // ── 탭 전환 ──
     function switchTab(name, btn) {
@@ -841,5 +858,13 @@
     });
 
   </script>
+<script>
+function toggleMenu(force){
+  const n=document.getElementById('mainNav'),b=document.getElementById('menuToggle');
+  const open=typeof force==='boolean'?force:!n.classList.contains('open');
+  n.classList.toggle('open',open); b.textContent=open?'✕':'☰'; b.setAttribute('aria-expanded',open);
+}
+document.addEventListener('click',e=>{if(!e.target.closest('header'))toggleMenu(false);});
+</script>
 </body>
 </html>
