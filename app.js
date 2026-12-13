@@ -33,6 +33,12 @@ function today() {
   return new Date().toISOString().slice(0, 10).replace(/-/g, '');
 }
 
+// 한국 시간 기준 오늘 (yyyy-mm-dd)
+function localToday() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
 function todayFormatted() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -552,12 +558,11 @@ async function addBook() {
     출판사: document.getElementById('bookPublisher').value.trim(),
     출판연도: document.getElementById('bookYear').value.trim(),
     ISBN: document.getElementById('bookIsbn').value.trim(),
-    구입일: document.getElementById('bookBuyDate').value.replace(/-/g,''),
     메모: document.getElementById('bookMemo').value.trim(),
     진열위치: document.getElementById('bookLocation').value.trim(),
     부수: document.getElementById('bookCopies').value.trim() || '1',
     상태: '대출가능',
-    등록일: today()
+    등록일: (document.getElementById('bookBuyDate').value || localToday()).replace(/-/g,'')
   };
   try {
     await fetch(CONFIG.APPS_SCRIPT_URL, {
@@ -567,7 +572,7 @@ async function addBook() {
       body: JSON.stringify(data)
     });
     document.getElementById('addBookMsg').innerHTML = '<div class="msg-success">✅ 도서가 등록되었습니다!</div>';
-    ['bookTitle','bookAuthor','bookPublisher','bookYear','bookIsbn','bookBuyDate','bookMemo',
+    ['bookTitle','bookAuthor','bookPublisher','bookYear','bookIsbn','bookMemo',
      'bookAuthorCode','bookSerial','bookLocation'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.value = '';
