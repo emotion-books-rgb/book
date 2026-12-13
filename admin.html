@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>관리자 - 서대문교회 도서관</title>
-  <link rel="stylesheet" href="style.css?v=202612131135">
+  <link rel="stylesheet" href="style.css?v=202612131145">
   <style>
     :root {
       --navy: #1A2744;
@@ -345,6 +345,35 @@
       }
       .tab-btn .ti { margin: 0; font-size: 1.3rem; line-height: 1.2; }
       .tab-btn.active { border-top-color: var(--gold); background: rgba(26,39,68,.04); }
+    }
+
+
+    /* ── 전체 목록: 모바일 카드 ── */
+    @media (max-width: 720px) {
+      #tab-list table, #tab-list tbody { display: block; width: 100%; min-width: 0; }
+      #tab-list thead { display: none; }
+      #allBooksAdmin tr {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        grid-template-areas: "title status" "author author" "call loc" "cat date";
+        gap: 4px 10px;
+        background: #fff !important;
+        border: 1px solid #e3e6ee;
+        border-left: 4px solid var(--navy);
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+      }
+      #allBooksAdmin td { display: block; padding: 0 !important; border: none !important; width: auto !important; text-align: left !important; }
+      #allBooksAdmin td:nth-child(2) { grid-area: title; font-weight: 700; font-size: 1rem; line-height: 1.35; }
+      #allBooksAdmin td:nth-child(7) { grid-area: status; align-self: start; }
+      #allBooksAdmin td:nth-child(3) { grid-area: author; font-size: .85rem; color: #666; }
+      #allBooksAdmin td:nth-child(1) { grid-area: call; font-size: .8rem; color: #888; margin-top: 4px; }
+      #allBooksAdmin td:nth-child(4) { grid-area: loc; justify-self: end; margin-top: 4px; }
+      #allBooksAdmin td:nth-child(6) { grid-area: cat; font-size: .78rem; color: #999; }
+      #allBooksAdmin td:nth-child(8) { grid-area: date; justify-self: end; font-size: .78rem; color: #999; }
+      #allBooksAdmin td:nth-child(5) { display: none; }
+      #allBooksAdmin tr.empty-row { display: block; text-align: center; border-left-width: 1px; }
     }
 
     /* ── 반응형 ── */
@@ -768,7 +797,7 @@
   </div>
 
   <script src="config.js"></script>
-  <script src="app.js?v=202612131135"></script>
+  <script src="app.js?v=202612131145"></script>
   <script>
     // ── 탭 전환 ──
     function switchTab(name, btn) {
