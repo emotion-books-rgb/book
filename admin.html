@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>관리자 - 서대문교회 도서관</title>
-  <link rel="stylesheet" href="style.css?v=202612131125">
+  <link rel="stylesheet" href="style.css?v=202612131135">
   <style>
     :root {
       --navy: #1A2744;
@@ -326,6 +326,27 @@
       .tab-btn { flex: 1; padding: 12px 2px; font-size: .76rem; text-align: center; }
     }
 
+
+    /* ── 하단 탭바 (모바일) ── */
+    .tab-btn .ti { margin-right: 6px; }
+    @media (max-width: 720px) {
+      body { padding-bottom: 68px; }
+      .tab-bar {
+        position: fixed; top: auto; bottom: 0; left: 0; right: 0;
+        border-bottom: none; border-top: 1px solid #e3e6ee;
+        box-shadow: 0 -4px 14px rgba(26,39,68,.12);
+        padding: 0 0 env(safe-area-inset-bottom);
+        z-index: 90;
+      }
+      .tab-btn {
+        display: flex; flex-direction: column; align-items: center; gap: 2px;
+        padding: 8px 2px 9px; border-bottom: none; border-top: 3px solid transparent;
+        margin-bottom: 0; font-size: .72rem;
+      }
+      .tab-btn .ti { margin: 0; font-size: 1.3rem; line-height: 1.2; }
+      .tab-btn.active { border-top-color: var(--gold); background: rgba(26,39,68,.04); }
+    }
+
     /* ── 반응형 ── */
     @media (max-width: 600px) {
       .stats-grid { grid-template-columns: repeat(2, 1fr); }
@@ -445,10 +466,10 @@
 
   <!-- 탭 바 -->
   <div class="tab-bar">
-    <button class="tab-btn active" onclick="switchTab('loan', this)">🔔 대출/반납</button>
-    <button class="tab-btn" onclick="switchTab('add', this)">📗 도서 등록</button>
-    <button class="tab-btn" onclick="switchTab('edit', this)">✏️ 도서 변경</button>
-    <button class="tab-btn" onclick="switchTab('list', this)">📋 전체 목록</button>
+    <button class="tab-btn active" onclick="switchTab('loan', this)"><span class="ti">🔔</span><span class="tl">대출/반납</span></button>
+    <button class="tab-btn" onclick="switchTab('add', this)"><span class="ti">📗</span><span class="tl">도서 등록</span></button>
+    <button class="tab-btn" onclick="switchTab('edit', this)"><span class="ti">✏️</span><span class="tl">도서 변경</span></button>
+    <button class="tab-btn" onclick="switchTab('list', this)"><span class="ti">📋</span><span class="tl">전체 목록</span></button>
   </div>
 
   <!-- ── 대출/반납 탭 ── -->
@@ -747,7 +768,7 @@
   </div>
 
   <script src="config.js"></script>
-  <script src="app.js?v=202612131125"></script>
+  <script src="app.js?v=202612131135"></script>
   <script>
     // ── 탭 전환 ──
     function switchTab(name, btn) {
