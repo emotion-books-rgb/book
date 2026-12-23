@@ -84,6 +84,38 @@
 
     .th-state { text-align: center; padding: 56px 12px; color: var(--text-muted); font-size: .95rem; line-height: 1.8; }
 
+    /* 설교 영상 */
+    .th-sermon-wrap { margin-top: 36px; }
+    .th-sermon-intro { font-size: .9rem; color: var(--text-muted); line-height: 1.7; margin: -6px 0 14px; }
+    .th-yt-frame { position: relative; padding-top: 56.25%; border-radius: 14px; overflow: hidden; background: #000; box-shadow: 0 2px 12px rgba(26,39,68,.15); margin-bottom: 16px; }
+    .th-yt-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .th-vid-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 8px; }
+    .th-vid {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; cursor: pointer; padding: 0; text-align: left; font-family: inherit;
+    }
+    .th-vid:hover { border-color: var(--gold); box-shadow: 0 4px 14px rgba(26,39,68,.12); }
+    .th-vid-thumb { position: relative; padding-top: 56.25%; background: #e8ecf8; }
+    .th-vid-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .th-vid-play {
+      position: absolute; right: 8px; bottom: 8px; width: 34px; height: 34px; border-radius: 50%;
+      background: rgba(0,0,0,.6); color: #fff; font-size: .8rem; display: flex; align-items: center; justify-content: center;
+    }
+    .th-vid-title { padding: 10px 12px 12px; font-size: .86rem; font-weight: 700; color: var(--text); line-height: 1.45; }
+    .th-sermon-more {
+      display: inline-block; margin-top: 8px; text-decoration: none; font-size: .85rem; font-weight: 700;
+      color: var(--navy); border: 1.5px solid var(--border); border-radius: 20px; padding: 8px 18px; background: var(--surface);
+    }
+    .th-sermon-more:hover { border-color: var(--gold); background: #fffaf0; }
+    .vid-box { position: relative; width: 94%; max-width: 780px; }
+    .vid-frame { position: relative; padding-top: 56.25%; background: #000; border-radius: 12px; overflow: hidden; }
+    .vid-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .vid-title { color: #fff; font-size: .9rem; font-weight: 700; margin-top: 10px; text-align: center; }
+    .vid-close {
+      position: absolute; top: -40px; right: 0; background: none; border: none;
+      color: #fff; font-size: 1.6rem; cursor: pointer; line-height: 1;
+    }
+
     /* 독자 나눔 (이달의 책 후기) */
     .th-rev-wrap { margin-top: 36px; }
     .th-rev-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
@@ -163,6 +195,7 @@
 
     @media (max-width: 720px) {
       .th-list, .th-rev-list { grid-template-columns: 1fr; }
+      .th-vid-list { grid-template-columns: 1fr 1fr; }
       .hero .th-title { font-size: 1.4rem; }
     }
   </style>
@@ -201,6 +234,14 @@
   <div id="thList" class="th-list">
     <div class="th-state" style="grid-column:1/-1">📖 도서 정보를 불러오는 중...</div>
   </div>
+  <!-- 설교 영상 (테마 설정에 있을 때만 표시) -->
+  <section class="th-sermon-wrap" id="thSermonSec" style="display:none">
+    <div class="th-sec-head"><h2 id="thSermonHead">📺 관련 설교 영상</h2></div>
+    <p class="th-sermon-intro" id="thSermonIntro"></p>
+    <div id="thSermonBody"></div>
+    <a class="th-sermon-more" href="https://sermon.schurch.kr/" target="_blank" rel="noopener">서대문교회 설교 영상 더 보기 →</a>
+  </section>
+
   <!-- 독자 나눔: 이달의 책에 달린 후기 -->
   <section class="th-rev-wrap" id="thReviewSec" style="display:none">
     <div class="th-sec-head">
@@ -223,6 +264,15 @@
 
   <div id="thPast"></div>
 </main>
+
+<!-- 설교 영상 재생 모달 -->
+<div class="modal-overlay" id="videoModal" onclick="if(event.target===this)closeVideo()">
+  <div class="vid-box">
+    <button class="vid-close" onclick="closeVideo()" aria-label="닫기">✕</button>
+    <div class="vid-frame"><iframe id="vidFrame" src="" title="설교 영상" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+    <div class="vid-title" id="vidTitle"></div>
+  </div>
+</div>
 
 <!-- 후기 작성 모달 -->
 <div class="modal-overlay" id="reviewModal">
@@ -306,6 +356,59 @@
     if (t.fellowship) document.getElementById('thFellowText').textContent = t.fellowship;
   }
 
+  // ===== 설교 영상 (유튜브 재생목록 / 개별 영상) =====
+  // 유튜브 주소·ID에서 영상/재생목록 ID만 안전하게 뽑는다 (그 외 문자는 버린다).
+  function ytVideoId(v) {
+    v = String(v || '').trim();
+    if (/^[\w-]{11}$/.test(v)) return v;
+    const m = v.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/live\/|\/shorts\/)([\w-]{11})/);
+    return m ? m[1] : '';
+  }
+  function ytListId(v) {
+    v = String(v || '').trim();
+    if (/^[\w-]{13,}$/.test(v)) return v;
+    const m = v.match(/[?&]list=([\w-]+)/);
+    return m ? m[1] : '';
+  }
+
+  function renderSermons(t) {
+    const sec = document.getElementById('thSermonSec');
+    const listId = ytListId(t.sermonPlaylist);
+    const videos = (t.sermons || []).map(s => ({ id: ytVideoId(s && (s.url || s.id)), title: (s && s.title) || '' })).filter(s => s.id);
+    if (!listId && !videos.length && !t.sermonIntro) { sec.style.display = 'none'; return; }
+
+    document.getElementById('thSermonHead').textContent = t.sermonTitle || '📺 관련 설교 영상';
+    const intro = document.getElementById('thSermonIntro');
+    intro.textContent = t.sermonIntro || '';
+    intro.style.display = t.sermonIntro ? '' : 'none';
+
+    let body = '';
+    if (listId) {
+      body += `<div class="th-yt-frame"><iframe src="https://www.youtube.com/embed/videoseries?list=${listId}" title="설교 영상 재생목록" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
+    }
+    if (videos.length) {
+      body += '<div class="th-vid-list">' + videos.map(v => `
+        <button class="th-vid" onclick="openVideo('${v.id}', this.dataset.title)" data-title="${esc(v.title)}">
+          <div class="th-vid-thumb"><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy"><span class="th-vid-play">▶</span></div>
+          <div class="th-vid-title">${esc(v.title || '설교 영상 보기')}</div>
+        </button>`).join('') + '</div>';
+    }
+    document.getElementById('thSermonBody').innerHTML = body;
+    sec.style.display = '';
+  }
+
+  function openVideo(id, title) {
+    if (!/^[\w-]{11}$/.test(id)) return;
+    document.getElementById('vidFrame').src = `https://www.youtube.com/embed/${id}?autoplay=1`;
+    document.getElementById('vidTitle').textContent = title || '';
+    document.getElementById('videoModal').classList.add('open');
+  }
+  function closeVideo() {
+    document.getElementById('vidFrame').src = '';   // 재생 중지
+    document.getElementById('videoModal').classList.remove('open');
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeVideo(); });
+
   // ===== 지난 테마 =====
   function renderPast(current) {
     const box = document.getElementById('thPast');
@@ -387,6 +490,7 @@
   async function render() {
     const theme = pickTheme();
     renderHero(theme);
+    renderSermons(theme);
     renderPast(theme);
 
     const list = document.getElementById('thList');

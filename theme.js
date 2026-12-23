@@ -13,6 +13,13 @@
 //  scripture: 함께 읽는 성경 본문 (장절만, 없으면 '')
 //  intro    : 테마 소개글 (줄바꿈은 \n, 없으면 '')
 //  fellowship: '교제 연결 문구' - 페이지 하단 안내의 둘째 문단 (없으면 기본 문구)
+//  sermonTitle   : 설교 영상 구역 제목 (없으면 '관련 설교 영상')
+//  sermonIntro   : 설교 영상 구역 안내 문구. 이 문구가 있으면 영상이 아직 없어도
+//                  구역과 '설교 사이트 바로가기'가 보입니다.
+//  sermonPlaylist: 유튜브 재생목록 주소 또는 ID (재생목록 전체를 한 번에 보여줌)
+//                  → 유튜브에서 '절기 설교' 재생목록을 만들어 영상만 추가하면 끝!
+//  sermons       : 영상을 하나씩 고를 때: [{ url: '유튜브 주소 또는 영상 ID', title: '설교 제목' }, ...]
+//                  (sermonPlaylist 와 sermons 는 함께 써도 됩니다)
 //  ids      : 추천 도서의 '번호' (도서목록 시트의 번호 칸 값)
 //  keywords : 도서명에 이 단어가 들어간 책도 함께 추천 (없으면 [])
 //
@@ -28,6 +35,10 @@ const THEMES = [
     subtitle: '유월절부터 성탄절까지, 절기 속에 담긴 구원의 이야기를 만나보세요.',
     scripture: '',
     intro: '',
+    sermonTitle: '📺 절기 설교 영상',
+    sermonIntro: '절기에 담긴 구원의 이야기를 설교 영상으로도 만나보세요.',
+    sermonPlaylist: '',   // 예: 'https://www.youtube.com/playlist?list=PLxxxxxxxx'
+    sermons: [],          // 예: [{ url: 'https://youtu.be/xxxxxxxxxxx', title: '유월절의 어린양' }]
     fellowship:
       '같은 주제의 책을 함께 읽고, 예배 후 차 한 잔과 함께 책 속의 은혜를 나누어 보세요. ' +
       '한 권의 책이 서대문교회 공동체를 더욱 따뜻하게 이어줍니다.',
