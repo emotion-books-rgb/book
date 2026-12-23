@@ -99,7 +99,7 @@
   </main>
 
     <!-- 독자후기 -->
-    <div class="review-section">
+    <div class="review-section" id="reviewSectionBox">
       <div class="review-header">
         <h2>✍️ 독자 후기</h2>
         <button class="btn-review-write" onclick="toggleReviewForm()">후기 작성</button>
@@ -113,7 +113,8 @@
           </div>
           <div class="form-group">
             <label>도서명 <span class="required">*</span></label>
-            <input type="text" id="reviewBook" placeholder="읽은 책 제목">
+            <input type="text" id="reviewBook" placeholder="읽은 책 제목 (입력하면 목록이 나와요)" list="reviewBookList" autocomplete="off">
+            <datalist id="reviewBookList"></datalist>
           </div>
         </div>
         <div class="form-group">
@@ -148,7 +149,18 @@
 
   <script src="config.js"></script>
   <script src="app.js?v=202612131150"></script>
-  <script>loadReviews();</script>
+  <script>
+    loadReviews();
+    // 홈·이달의 테마에서 '후기 남기기'로 넘어오면 작성 칸을 바로 연다 (?review=1&book=도서명)
+    (function () {
+      const q = new URLSearchParams(location.search);
+      if (q.get('review') !== '1') return;
+      toggleReviewForm();
+      const b = q.get('book');
+      if (b) document.getElementById('reviewBook').value = b;
+      document.getElementById('reviewSectionBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    })();
+  </script>
 <script>
 function toggleMenu(force){
   const n=document.getElementById('mainNav'),b=document.getElementById('menuToggle');

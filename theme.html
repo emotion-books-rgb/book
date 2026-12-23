@@ -67,8 +67,15 @@
     .th-avail { font-size: .74rem; font-weight: 700; padding: 3px 10px; border-radius: 12px; }
     .th-avail.ok  { background: var(--green-bg); color: var(--green); }
     .th-avail.out { background: var(--red-bg); color: var(--red); }
+    .th-actions { margin-left: auto; display: flex; gap: 6px; }
+    .th-review-btn {
+      background: #fff; color: var(--navy); border: 1.5px solid var(--border);
+      padding: 6px 13px; border-radius: 18px; font-size: .8rem; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .th-review-btn:hover { border-color: var(--gold); background: #fffaf0; }
     .th-loan-btn {
-      margin-left: auto; background: var(--navy); color: #fff; border: none;
+      background: var(--navy); color: #fff; border: none;
       padding: 7px 16px; border-radius: 18px; font-size: .8rem; font-weight: 700;
       cursor: pointer; white-space: nowrap;
     }
@@ -76,6 +83,33 @@
     .th-loan-btn:disabled { background: #b8bfcf; cursor: not-allowed; }
 
     .th-state { text-align: center; padding: 56px 12px; color: var(--text-muted); font-size: .95rem; line-height: 1.8; }
+
+    /* 독자 나눔 (이달의 책 후기) */
+    .th-rev-wrap { margin-top: 36px; }
+    .th-rev-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .th-rev-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px;
+    }
+    .th-rev-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: .78rem; color: var(--text-muted); }
+    .th-rev-book { font-weight: 800; color: var(--navy); }
+    .th-rev-stars { color: var(--gold); font-size: .88rem; margin-bottom: 6px; }
+    .th-rev-text { font-size: .88rem; line-height: 1.7; color: #444; }
+    .th-rev-empty { grid-column: 1 / -1; text-align: center; color: var(--text-muted); font-size: .9rem; padding: 22px 0; line-height: 1.8; }
+
+    /* 후기 작성 창 */
+    .rv-stars { display: flex; gap: 4px; margin-bottom: 10px; }
+    .rv-stars span { font-size: 1.6rem; cursor: pointer; color: #d5d9e4; line-height: 1; }
+    .rv-stars span.on { color: var(--gold); }
+    .modal-box textarea {
+      width: 100%; border: 1px solid #ddd; border-radius: 8px; padding: 10px 14px;
+      font-size: .95rem; margin-bottom: 8px; outline: none; font-family: inherit; resize: vertical;
+    }
+    .modal-box textarea:focus { border-color: var(--navy); }
+    .rv-note { font-size: .76rem; color: var(--text-muted); margin-bottom: 10px; line-height: 1.5; }
+    .rv-msg { font-size: .85rem; margin-bottom: 8px; }
+    .rv-msg.err { color: var(--red); }
+    .rv-msg.ok { color: var(--green); }
 
     /* 참여와 교제 안내 */
     .th-fellow {
@@ -128,7 +162,7 @@
     .btn-submit:hover { background: var(--navy-light); }
 
     @media (max-width: 720px) {
-      .th-list { grid-template-columns: 1fr; }
+      .th-list, .th-rev-list { grid-template-columns: 1fr; }
       .hero .th-title { font-size: 1.4rem; }
     }
   </style>
@@ -167,6 +201,15 @@
   <div id="thList" class="th-list">
     <div class="th-state" style="grid-column:1/-1">📖 도서 정보를 불러오는 중...</div>
   </div>
+  <!-- 독자 나눔: 이달의 책에 달린 후기 -->
+  <section class="th-rev-wrap" id="thReviewSec" style="display:none">
+    <div class="th-sec-head">
+      <h2>💬 독자 나눔</h2>
+      <span class="th-count" id="thRevCount" style="display:none"></span>
+    </div>
+    <div id="thReviews" class="th-rev-list"></div>
+  </section>
+
   <!-- 참여와 교제 안내 -->
   <section class="th-fellow">
     <h2>📖 책 한 권으로 이어지는 참여와 교제의 장</h2>
@@ -180,6 +223,25 @@
 
   <div id="thPast"></div>
 </main>
+
+<!-- 후기 작성 모달 -->
+<div class="modal-overlay" id="reviewModal">
+  <div class="modal-box">
+    <h3>✍️ 후기 남기기</h3>
+    <div id="rvBookTitle" style="font-weight:600;margin-bottom:12px;color:var(--navy);"></div>
+    <input type="text" id="rvName" placeholder="이름" autocomplete="off" />
+    <div class="rv-note">이름은 관리자만 확인하며, 화면에는 표시되지 않습니다.</div>
+    <div class="rv-stars" id="rvStars">
+      <span onclick="setStar(1)">★</span><span onclick="setStar(2)">★</span><span onclick="setStar(3)">★</span><span onclick="setStar(4)">★</span><span onclick="setStar(5)">★</span>
+    </div>
+    <textarea id="rvText" rows="4" placeholder="책을 읽고 느낀 점을 자유롭게 나눠 주세요."></textarea>
+    <div class="rv-msg" id="rvMsg"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeReview()">취소</button>
+      <button class="btn-submit" id="rvSubmit" onclick="submitReview()">등록하기</button>
+    </div>
+  </div>
+</div>
 
 <!-- 대출 신청 모달 -->
 <div class="modal-overlay" id="loanModal">
@@ -297,7 +359,10 @@
         <div class="th-foot">
           ${catName ? `<span class="th-tag">${esc(catName)}</span>` : ''}
           <span class="th-avail ${avail ? 'ok' : 'out'}">${avail ? '대출 가능' : '대출 중'}</span>
-          <button class="th-loan-btn" ${avail ? '' : 'disabled'} onclick="openLoan(${idx})">${avail ? '대출 신청' : '대출 중'}</button>
+          <span class="th-actions">
+            <button class="th-review-btn" onclick="openReview(${idx})">✍️ 후기</button>
+            <button class="th-loan-btn" ${avail ? '' : 'disabled'} onclick="openLoan(${idx})">${avail ? '대출 신청' : '대출 중'}</button>
+          </span>
         </div>
       </div>`;
   }
@@ -336,6 +401,7 @@
 
     themeBooks = matchThemeBooks(all, theme);
     if (!themeBooks.length) {
+      document.getElementById('thReviewSec').style.display = 'none';
       count.style.display = 'none';
       list.innerHTML = '<div class="th-state" style="grid-column:1/-1">이번 달 추천 도서를 준비하고 있습니다.<br>조금만 기다려 주세요 🙏</div>';
       return;
@@ -351,6 +417,93 @@
       list.appendChild(card);
       enrichCard(b, idx);
     });
+    loadThemeReviews();
+  }
+
+  // ===== 독자 나눔: 이달의 책에 달린 후기 =====
+  // 시트 '독자후기' 탭의 '숨김' 칸에 Y 를 적으면 감춘다. 이름은 화면에 표시하지 않는다.
+  function isHidden(r) {
+    const v = String(r['숨김'] || '').trim().toLowerCase();
+    return v === 'y' || v === 'yes' || v === 'true' || v === '예' || v === '숨김' || v === '✓';
+  }
+  function normTitle(s) {
+    return String(s || '').toLowerCase().replace(/[\s\u00A0·,.:;!?'"“”‘’『』《》()\[\]\-–—]/g, '');
+  }
+  async function loadThemeReviews() {
+    const sec = document.getElementById('thReviewSec');
+    const list = document.getElementById('thReviews');
+    const cnt = document.getElementById('thRevCount');
+    if (!themeBooks.length) { sec.style.display = 'none'; return; }
+    sec.style.display = '';
+    let rows;
+    try {
+      const res = await fetch(SHEET_CSV + encodeURIComponent(CONFIG.SHEETS.REVIEWS));
+      rows = csvToArray(await res.text());
+    } catch (e) {
+      cnt.style.display = 'none';
+      list.innerHTML = '<div class="th-rev-empty">나눔을 불러올 수 없습니다.</div>';
+      return;
+    }
+    const keys = new Set(themeBooks.map(b => normTitle(b['도서명'])));
+    const mine = rows.filter(r => !isHidden(r) && r['후기'] && keys.has(normTitle(r['도서명']))).reverse().slice(0, 30);
+    if (!mine.length) {
+      cnt.style.display = 'none';
+      list.innerHTML = '<div class="th-rev-empty">아직 나눔이 없습니다.<br>읽으신 책의 "✍️ 후기" 버튼으로 첫 번째 나눔을 남겨 주세요 📖</div>';
+      return;
+    }
+    cnt.textContent = mine.length + '개';
+    cnt.style.display = '';
+    list.innerHTML = mine.map(r => {
+      const n = Math.max(0, Math.min(5, parseInt(r['별점'], 10) || 0));
+      return `<div class="th-rev-card">
+        <div class="th-rev-top"><span class="th-rev-book">『${esc(r['도서명'])}』</span><span>${esc((r['작성일'] || '').slice(0, 10))}</span></div>
+        ${n ? `<div class="th-rev-stars">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</div>` : ''}
+        <div class="th-rev-text">${esc(r['후기']).replace(/\n/g, '<br>')}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // ===== 후기 작성 =====
+  let reviewBook = null, reviewStar = 5;
+  function setStar(n) {
+    reviewStar = n;
+    document.querySelectorAll('#rvStars span').forEach((el, i) => el.classList.toggle('on', i < n));
+  }
+  function openReview(idx) {
+    reviewBook = themeBooks[idx];
+    if (!reviewBook) return;
+    document.getElementById('rvBookTitle').textContent = `📚 ${reviewBook['도서명']}`;
+    document.getElementById('rvName').value = '';
+    document.getElementById('rvText').value = '';
+    document.getElementById('rvMsg').textContent = '';
+    document.getElementById('rvMsg').className = 'rv-msg';
+    document.getElementById('rvSubmit').disabled = false;
+    setStar(5);
+    document.getElementById('reviewModal').classList.add('open');
+  }
+  function closeReview() { document.getElementById('reviewModal').classList.remove('open'); }
+  async function submitReview() {
+    const name = document.getElementById('rvName').value.trim();
+    const text = document.getElementById('rvText').value.trim();
+    const msg = document.getElementById('rvMsg');
+    if (!name || !text) { msg.className = 'rv-msg err'; msg.textContent = '이름과 후기를 입력해 주세요.'; return; }
+    const btn = document.getElementById('rvSubmit');
+    btn.disabled = true;
+    try {
+      await fetch(CONFIG.APPS_SCRIPT_URL, {
+        method: 'POST', mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'addReview', 이름: name, 도서명: reviewBook['도서명'],
+          별점: reviewStar, 후기: text, 작성일: new Date().toISOString().slice(0, 10)
+        })
+      });
+      msg.className = 'rv-msg ok'; msg.textContent = '✅ 후기가 등록되었습니다. 감사합니다!';
+      setTimeout(() => { closeReview(); loadThemeReviews(); }, 1500);
+    } catch (e) {
+      msg.className = 'rv-msg err'; msg.textContent = '오류가 발생했습니다. 잠시 후 다시 시도해 주세요.';
+      btn.disabled = false;
+    }
   }
 
   // ===== CSV 파서 (따옴표 안 쉼표/줄바꿈 처리) =====

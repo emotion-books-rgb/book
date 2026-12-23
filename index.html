@@ -80,6 +80,12 @@
     .rcn-text { font-size: .86rem; color: #444; line-height: 1.6; margin-bottom: 10px; }
     .rcn-meta { font-size: .78rem; color: var(--text-muted); }
     .rcn-meta strong { color: var(--navy); }
+    .rcn-write {
+      margin-left: auto; text-decoration: none; font-size: .8rem; font-weight: 700;
+      background: var(--navy); color: #fff; padding: 6px 14px; border-radius: 16px;
+    }
+    .rcn-write:hover { background: var(--navy-light); }
+    .rcn-empty { grid-column: 1 / -1; text-align: center; color: var(--text-muted); font-size: .9rem; padding: 18px 0; }
 
     /* ===== 섹션 헤더 ===== */
     .sec-head {
@@ -148,9 +154,10 @@
   </div>
 
   <!-- 독자추천도서 -->
-  <div id="reviewSection" style="display:none;">
+  <div id="reviewSection">
     <div class="sec-head">
       <h2>독자추천도서</h2>
+      <a class="rcn-write" href="mybooks.html?review=1">✍️ 후기 남기기</a>
     </div>
     <div id="reviewList" class="review-grid"></div>
     <hr class="sec-divider">
@@ -236,14 +243,17 @@
   function renderReviews(reviews) {
     const sec = document.getElementById('reviewSection');
     const list = document.getElementById('reviewList');
-    if (!reviews || !reviews.length) { sec.style.display = 'none'; return; }
     sec.style.display = '';
+    if (!reviews || !reviews.length) {
+      list.innerHTML = '<div class="rcn-empty">아직 후기가 없습니다. 읽은 책의 감동을 첫 번째로 나눠 주세요 📖</div>';
+      return;
+    }
     list.innerHTML = reviews.map(r => {
       const stars = '★'.repeat(parseInt(r['별점'])||5) + '☆'.repeat(5-(parseInt(r['별점'])||5));
       return `<div class="rcn-card">
         <div class="rcn-stars">${stars}</div>
-        <div class="rcn-text">${r['후기내용']||''}</div>
-        <div class="rcn-meta"><strong>『${r['도서명']||''}』</strong></div>
+        <div class="rcn-text">${esc(r['후기내용'])}</div>
+        <div class="rcn-meta"><strong>『${esc(r['도서명'])}』</strong></div>
       </div>`;
     }).join('');
   }

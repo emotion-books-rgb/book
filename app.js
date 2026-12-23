@@ -1,10 +1,24 @@
 // ===== 유틸리티 =====
 function csvToArray(csv) {
-  const lines = csv.trim().split('\n');
-  if (lines.length < 2) return [];
-  const headers = parseCsvLine(lines[0]);
-  return lines.slice(1).map(line => {
-    const vals = parseCsvLine(line);
+  // 따옴표 안의 쉼표·줄바꿈("")까지 처리하는 CSV 파서 (후기에 줄바꿈이 있어도 한 건으로 읽는다)
+  const rows = [];
+  let row = [], cur = '', inQ = false;
+  const text = csv.trim();
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) {
+      if (c === '"' && text[i + 1] === '"') { cur += '"'; i++; }
+      else if (c === '"') { inQ = false; }
+      else { cur += c; }
+    } else if (c === '"') { inQ = true; }
+    else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+    else if (c !== '\r') { cur += c; }
+  }
+  row.push(cur); rows.push(row);
+  if (rows.length < 2) return [];
+  const headers = rows[0];
+  return rows.slice(1).map(vals => {
     const obj = {};
     headers.forEach((h, i) => { obj[h.trim()] = (vals[i] || '').trim(); });
     return obj;
@@ -73,6 +87,18 @@ async function fetchSheet(sheetName) {
   if (!res.ok) throw new Error('시트 로드 실패');
   const text = await res.text();
   return csvToArray(text);
+}
+
+// ===== 후기 공통 도우미 =====
+// 후기는 누구나 쓸 수 있으므로 화면에 넣기 전에 반드시 이스케이프한다.
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+// 시트 '독자후기' 탭의 '숨김' 칸에 Y(또는 예/숨김/true)를 적으면 화면에서 감춘다.
+function isHiddenReview(r) {
+  const v = String(r['숨김'] || '').trim().toLowerCase();
+  return v === 'y' || v === 'yes' || v === 'true' || v === '예' || v === '숨김' || v === '✓';
 }
 
 // ===== 도서 목록 (index.html) =====
@@ -256,7 +282,7 @@ async function loadNewBooksRaw(cb) {
 async function loadReviewsRaw(limit, cb) {
   try {
     const data = await fetchSheet(CONFIG.SHEETS.REVIEWS);
-    const reviews = [...data].reverse().slice(0, limit).map(r => ({
+    const reviews = [...data].filter(r => !isHiddenReview(r)).reverse().slice(0, limit).map(r => ({
       '도서명': r['도서명'] || '',
       '이름': r['이름'] || r['작성자'] || '익명',
       '별점': r['별점'] || 5,
@@ -928,6 +954,7 @@ function toggleReviewForm() {
   const form = document.getElementById('reviewForm');
   form.style.display = form.style.display === 'none' ? 'block' : 'none';
   if (form.style.display === 'block') {
+    fillReviewBookList();
     document.getElementById('reviewName').value = '';
     document.getElementById('reviewBook').value = '';
     document.getElementById('reviewText').value = '';
@@ -935,6 +962,19 @@ function toggleReviewForm() {
     reviewRating = 0;
     updateStars();
   }
+}
+
+// 도서명 입력칸 자동완성(datalist): 오타 없이 소장 도서 제목을 고르도록 돕는다.
+let _reviewBookListLoaded = false;
+async function fillReviewBookList() {
+  const dl = document.getElementById('reviewBookList');
+  if (!dl || _reviewBookListLoaded) return;
+  try {
+    const books = await fetchSheet(CONFIG.SHEETS.BOOKS);
+    const titles = [...new Set(books.map(b => (b['도서명'] || '').trim()).filter(Boolean))];
+    dl.innerHTML = titles.map(t => `<option value="${esc(t)}"></option>`).join('');
+    _reviewBookListLoaded = true;
+  } catch (e) { /* 자동완성만 못 쓸 뿐, 직접 입력은 가능 */ }
 }
 
 function setRating(n) {
@@ -957,14 +997,19 @@ async function loadReviews(limit = 20) {
       el.innerHTML = '<div class="review-empty">아직 후기가 없습니다. 첫 번째 후기를 남겨보세요! 📖</div>';
       return;
     }
-    el.innerHTML = [...data].reverse().slice(0, limit).map(r => `
+    const visible = [...data].filter(r => !isHiddenReview(r));
+    if (!visible.length) {
+      el.innerHTML = '<div class="review-empty">아직 후기가 없습니다. 첫 번째 후기를 남겨보세요! 📖</div>';
+      return;
+    }
+    el.innerHTML = visible.reverse().slice(0, limit).map(r => `
       <div class="review-card">
         <div class="review-card-top">
-          <span class="review-book">『${r['도서명'] || ''}』</span>
-          <span class="review-date">${(r['작성일'] || '').slice(0, 10)}</span>
+          <span class="review-book">『${esc(r['도서명'])}』</span>
+          <span class="review-date">${esc((r['작성일'] || '').slice(0, 10))}</span>
         </div>
         <div class="review-stars">${'★'.repeat(parseInt(r['별점']) || 0)}${'☆'.repeat(5 - (parseInt(r['별점']) || 0))}</div>
-        <div class="review-text">${(r['후기'] || '').replace(/\n/g, '<br>')}</div>
+        <div class="review-text">${esc(r['후기']).replace(/\n/g, '<br>')}</div>
       </div>
     `).join('');
   } catch (e) {
