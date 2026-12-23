@@ -87,9 +87,10 @@
     /* 설교 영상 */
     .th-sermon-wrap { margin-top: 36px; }
     .th-sermon-intro { font-size: .9rem; color: var(--text-muted); line-height: 1.7; margin: -6px 0 14px; }
-    .th-yt-frame { position: relative; padding-top: 56.25%; border-radius: 14px; overflow: hidden; background: #000; box-shadow: 0 2px 12px rgba(26,39,68,.15); margin-bottom: 16px; }
+    .th-yt-frame { position: relative; width: 100%; max-width: 400px; padding-top: min(56.25%, 225px); border-radius: 12px; overflow: hidden; background: #000; box-shadow: 0 2px 12px rgba(26,39,68,.15); margin-bottom: 16px; }
+    .th-sermon-loading { color: var(--text-muted); font-size: .88rem; padding: 10px 0; }
     .th-yt-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-    .th-vid-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 8px; }
+    .th-vid-list { display: grid; grid-template-columns: repeat(3, minmax(0, 230px)); gap: 12px; margin-bottom: 8px; }
     .th-vid {
       background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
       overflow: hidden; cursor: pointer; padding: 0; text-align: left; font-family: inherit;
@@ -101,7 +102,7 @@
       position: absolute; right: 8px; bottom: 8px; width: 34px; height: 34px; border-radius: 50%;
       background: rgba(0,0,0,.6); color: #fff; font-size: .8rem; display: flex; align-items: center; justify-content: center;
     }
-    .th-vid-title { padding: 10px 12px 12px; font-size: .86rem; font-weight: 700; color: var(--text); line-height: 1.45; }
+    .th-vid-title { padding: 9px 11px 11px; font-size: .82rem; font-weight: 700; color: var(--text); line-height: 1.45; }
     .th-sermon-more {
       display: inline-block; margin-top: 8px; text-decoration: none; font-size: .85rem; font-weight: 700;
       color: var(--navy); border: 1.5px solid var(--border); border-radius: 20px; padding: 8px 18px; background: var(--surface);
@@ -195,7 +196,10 @@
 
     @media (max-width: 720px) {
       .th-list, .th-rev-list { grid-template-columns: 1fr; }
-      .th-vid-list { grid-template-columns: 1fr 1fr; }
+      .th-vid-list { grid-template-columns: 1fr; gap: 8px; }
+      .th-vid { display: flex; align-items: center; }
+      .th-vid-thumb { width: 128px; flex-shrink: 0; padding-top: 72px; }
+      .th-vid-title { padding: 8px 12px; }
       .hero .th-title { font-size: 1.4rem; }
     }
   </style>
@@ -372,30 +376,58 @@
     return m ? m[1] : '';
   }
 
-  function renderSermons(t) {
+  const SERMON_MAX = 3;
+
+  function sermonCardsHtml(videos) {
+    if (!videos.length) return '';
+    return '<div class="th-vid-list">' + videos.map(v => `
+      <button class="th-vid" onclick="openVideo('${v.id}', this.dataset.title)" data-title="${esc(v.title)}">
+        <div class="th-vid-thumb"><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy"><span class="th-vid-play">▶</span></div>
+        <div class="th-vid-title">${esc(v.title || '설교 영상 보기')}</div>
+      </button>`).join('') + '</div>';
+  }
+
+  // 재생목록 앞쪽 영상 몇 개를 가져온다 (유튜브 Data API, 1회 호출). 실패하면 null.
+  async function fetchPlaylistVideos(listId, max) {
+    const key = CONFIG.YT_API_KEY;
+    if (!key) return null;
+    const url = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=${max}` +
+                `&playlistId=${encodeURIComponent(listId)}&key=${encodeURIComponent(key)}`;
+    const data = await (await fetch(url)).json();
+    if (!data || data.error) return null;
+    return (data.items || []).map(it => {
+      const sn = it.snippet || {};
+      return { id: (sn.resourceId && sn.resourceId.videoId) || '', title: sn.title || '' };
+    }).filter(v => /^[\w-]{11}$/.test(v.id) && !/^(private|deleted) video$/i.test(v.title));
+  }
+
+  async function renderSermons(t) {
     const sec = document.getElementById('thSermonSec');
     const listId = ytListId(t.sermonPlaylist);
-    const videos = (t.sermons || []).map(s => ({ id: ytVideoId(s && (s.url || s.id)), title: (s && s.title) || '' })).filter(s => s.id);
-    if (!listId && !videos.length && !t.sermonIntro) { sec.style.display = 'none'; return; }
+    const manual = (t.sermons || []).map(s => ({ id: ytVideoId(s && (s.url || s.id)), title: (s && s.title) || '' })).filter(s => s.id);
+    if (!listId && !manual.length && !t.sermonIntro) { sec.style.display = 'none'; return; }
 
     document.getElementById('thSermonHead').textContent = t.sermonTitle || '📺 관련 설교 영상';
     const intro = document.getElementById('thSermonIntro');
     intro.textContent = t.sermonIntro || '';
     intro.style.display = t.sermonIntro ? '' : 'none';
-
-    let body = '';
-    if (listId) {
-      body += `<div class="th-yt-frame"><iframe src="https://www.youtube.com/embed/videoseries?list=${listId}" title="설교 영상 재생목록" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
-    }
-    if (videos.length) {
-      body += '<div class="th-vid-list">' + videos.map(v => `
-        <button class="th-vid" onclick="openVideo('${v.id}', this.dataset.title)" data-title="${esc(v.title)}">
-          <div class="th-vid-thumb"><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy"><span class="th-vid-play">▶</span></div>
-          <div class="th-vid-title">${esc(v.title || '설교 영상 보기')}</div>
-        </button>`).join('') + '</div>';
-    }
-    document.getElementById('thSermonBody').innerHTML = body;
     sec.style.display = '';
+
+    const body = document.getElementById('thSermonBody');
+    if (!listId) { body.innerHTML = sermonCardsHtml(manual); return; }
+
+    body.innerHTML = '<div class="th-sermon-loading">설교 영상을 불러오는 중...</div>';
+    let fromList = null;
+    try { fromList = await fetchPlaylistVideos(listId, t.sermonMax || SERMON_MAX); } catch (e) { fromList = null; }
+
+    if (fromList && fromList.length) {
+      const seen = new Set(fromList.map(v => v.id));
+      body.innerHTML = sermonCardsHtml([...fromList, ...manual.filter(v => !seen.has(v.id))]);
+    } else {
+      // 목록을 못 가져오면 작은 재생목록 플레이어로 대신 보여준다
+      body.innerHTML = `<div class="th-yt-frame"><iframe src="https://www.youtube.com/embed/videoseries?list=${listId}" title="설교 영상 재생목록" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>` +
+        sermonCardsHtml(manual);
+    }
   }
 
   function openVideo(id, title) {
