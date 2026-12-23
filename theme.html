@@ -218,10 +218,11 @@
       if (hit) return hit;
     }
     const d = new Date();
-    const thisMonth = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-    return sorted.find(t => t.month === thisMonth)
-        || sorted.find(t => t.month < thisMonth)   // 이번 달 테마가 아직 없으면 가장 최근 것
-        || sorted[0];
+    const today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const start = t => t.from || (t.month + '-01');
+    const live = sorted.filter(t => start(t) <= today)
+                       .sort((x, y) => start(y).localeCompare(start(x)));
+    return live[0] || sorted[sorted.length - 1];   // 아직 시작 전이면 가장 오래된 테마
   }
 
   function monthLabel(m) {
