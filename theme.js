@@ -37,7 +37,7 @@ const THEMES = [
     intro: '',
     sermonTitle: '📺 절기 설교 영상',
     sermonIntro: '절기에 담긴 구원의 이야기를 설교 영상으로도 만나보세요.',
-    sermonPlaylist: '',   // 예: 'https://www.youtube.com/playlist?list=PLxxxxxxxx'
+    sermonPlaylist: 'https://www.youtube.com/playlist?list=PLCFqocQFT6oM',   // 서대문교회방송 '절기 설교'
     sermons: [],          // 예: [{ url: 'https://youtu.be/xxxxxxxxxxx', title: '유월절의 어린양' }]
     fellowship:
       '같은 주제의 책을 함께 읽고, 예배 후 차 한 잔과 함께 책 속의 은혜를 나누어 보세요. ' +
