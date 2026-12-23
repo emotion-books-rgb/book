@@ -16,6 +16,10 @@
       padding: 4px 14px; border-radius: 20px; margin-bottom: 14px;
     }
     .hero .th-title { font-size: 1.7rem; line-height: 1.35; margin-bottom: 12px; }
+    .hero .th-sub {
+      max-width: 620px; margin: 0 auto 14px;
+      color: var(--gold-light); font-size: 1.02rem; font-weight: 700; line-height: 1.6;
+    }
     .th-scripture {
       display: inline-block;
       color: var(--gold-light);
@@ -167,7 +171,7 @@
   <section class="th-fellow">
     <h2>📖 책 한 권으로 이어지는 참여와 교제의 장</h2>
     <p>서대문교회 도서관은 매달 하나의 주제를 정해 작은 도서 전시를 엽니다. 이 전시는 단순히 책을 진열하는 공간이 아니라, 성도들이 직접 읽고 싶은 책을 추천하고(도서 신청) 먼저 읽은 감동을 나누며(독자추천도서) 서로의 신앙을 격려하는 살아있는 교제의 장입니다.</p>
-    <p>같은 주제의 책을 함께 읽고, 예배 후 차 한 잔과 함께 책 속의 은혜를 나누어 보세요. 한 권의 책이 우리 공동체를 더욱 따뜻하게 이어줄 것입니다.</p>
+    <p id="thFellowText">같은 주제의 책을 함께 읽고, 예배 후 차 한 잔과 함께 책 속의 은혜를 나누어 보세요. 한 권의 책이 우리 공동체를 더욱 따뜻하게 이어줄 것입니다.</p>
     <div class="th-fellow-links">
       <a href="books/index.html">✍️ 읽고 싶은 책 신청하기</a>
       <a class="alt" href="index.html">⭐ 독자추천도서 보러가기</a>
@@ -232,8 +236,11 @@
       <div class="hero-icon">${esc(t.emoji || '📖')}</div>
       <div class="th-label">이달의 테마 · ${esc(monthLabel(t.month))}</div>
       <h1 class="th-title">${esc(t.title)}</h1>
+      ${t.subtitle ? `<div class="th-sub">${esc(t.subtitle)}</div>` : ''}
       ${t.scripture ? `<div class="th-scripture">📜 함께 읽는 본문 · ${esc(t.scripture)}</div>` : ''}
-      <p class="th-intro">${esc(t.intro || '')}</p>`;
+      ${t.intro ? `<p class="th-intro">${esc(t.intro)}</p>` : ''}`;
+    // 교제 연결 문구: 테마에 있으면 그 문구, 없으면 HTML에 적힌 기본 문구
+    if (t.fellowship) document.getElementById('thFellowText').textContent = t.fellowship;
   }
 
   // ===== 지난 테마 =====
