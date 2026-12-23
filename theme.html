@@ -308,7 +308,8 @@
 </div>
 
 <script src="config.js"></script>
-<script src="theme.js"></script>
+<!-- theme.js 는 매달 고치는 파일이라, 브라우저가 옛 파일을 쓰지 않도록 5분 단위로 새로 받는다 -->
+<script>document.write('<script src="theme.js?v=' + Math.floor(Date.now() / 300000) + '"><\/script>');</script>
 <script>
   const SHEET_CSV = `https://docs.google.com/spreadsheets/d/${CONFIG.SHEET_ID}/gviz/tq?tqx=out:csv&sheet=`;
   const CAT_MAP = {};
