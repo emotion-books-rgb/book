@@ -498,6 +498,7 @@
     <button class="tab-btn active" onclick="switchTab('loan', this)"><span class="ti">🔔</span><span class="tl">대출/반납</span></button>
     <button class="tab-btn" onclick="switchTab('add', this)"><span class="ti">📗</span><span class="tl">도서 등록</span></button>
     <button class="tab-btn" onclick="switchTab('edit', this)"><span class="ti">✏️</span><span class="tl">도서 변경</span></button>
+    <button class="tab-btn" onclick="switchTab('bulk', this)"><span class="ti">📦</span><span class="tl">일괄 작업</span></button>
     <button class="tab-btn" onclick="switchTab('list', this)"><span class="ti">📋</span><span class="tl">전체 목록</span></button>
   </div>
 
@@ -622,6 +623,53 @@
         <button class="btn btn-primary" onclick="addBook()" id="addBookBtn">📗 도서 등록</button>
         <button class="btn btn-secondary" onclick="resetAddForm()">초기화</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ── 일괄 작업 탭 ── -->
+  <div id="tab-bulk" class="tab-panel">
+    <div class="card">
+      <div class="card-title"><div class="icon">📥</div> 일괄 등록</div>
+      <p style="font-size:.85rem;color:#666;margin-bottom:12px;">한 줄에 한 권씩 붙여넣으세요. 순서: <strong>도서명 · 저자 · 출판사 · ISBN</strong> (출판사·ISBN은 생략 가능). 탭이나 | 로 구분하며, 표를 그대로 붙여넣어도 됩니다. 청구기호의 일련번호는 기존 도서 다음 번호로 자동 부여됩니다.</p>
+      <div class="form-grid cols3">
+        <div class="form-group">
+          <label>분류 (전체 공통) <span class="req">*</span></label>
+          <select id="bulkCat"><option value="">선택</option></select>
+        </div>
+        <div class="form-group">
+          <label>진열위치 (선택)</label>
+          <input type="text" id="bulkLocation" placeholder="예: A-1">
+        </div>
+        <div class="form-group"></div>
+      </div>
+      <div class="form-group" style="margin-top:8px;">
+        <label>도서 목록 붙여넣기</label>
+        <textarea id="bulkText" rows="8" style="width:100%;padding:10px;border:1.5px solid #ddd;border-radius:8px;font-size:.88rem;font-family:inherit;" placeholder="구약의 신약적 성취 | F.F. 브루스&#10;성경의 파노라마 | 헨리에타 미어즈&#10;모세 | 찰스 스윈돌 | 생명의말씀사"></textarea>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="bulkPreview()">🔎 미리보기</button>
+      </div>
+      <div id="bulkMsg"></div>
+      <div id="bulkPreview" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="icon">🏷️</div> 일괄 분류 변경</div>
+      <p style="font-size:.85rem;color:#666;margin-bottom:12px;">책을 체크하고 새 분류를 고르면, 청구기호가 새 분류의 다음 번호로 바뀝니다 (예: 신/012/김 → 성/031/김). 대출 중인 책은 선택할 수 없습니다. 청구기호가 바뀌므로 책등 라벨을 새로 붙여야 합니다.</p>
+      <div style="margin-bottom:10px;">
+        <input type="text" id="recatSearch" placeholder="🔍 청구기호, 도서명, 저자 검색..." oninput="renderRecatList()" style="padding:8px 14px;border:1.5px solid #ddd;border-radius:8px;width:260px;max-width:100%;font-size:.88rem;">
+      </div>
+      <div id="recatList"></div>
+      <div class="form-grid cols3" style="margin-top:12px;">
+        <div class="form-group">
+          <label>바꿀 분류 <span class="req">*</span></label>
+          <select id="recatCat"><option value="">선택</option></select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="recatBtn" onclick="recatRun()">🏷️ 선택한 책 분류 변경</button>
+      </div>
+      <div id="recatMsg"></div>
     </div>
   </div>
 
@@ -798,6 +846,7 @@
 
   <script src="config.js"></script>
   <script src="app.js?v=202612131200"></script>
+  <script src="bulk.js?v=202612250500"></script>
   <script>
     // ── 탭 전환 ──
     function switchTab(name, btn) {
@@ -806,6 +855,7 @@
       document.getElementById('tab-' + name).classList.add('active');
       btn.classList.add('active');
       if (name === 'list') loadListTab();
+      if (name === 'bulk') bulkInit();
     }
 
     // ── 분류 옵션 채우기 ──
