@@ -184,17 +184,29 @@ async function bulkRun() {
   const cat = document.getElementById('bulkCat').value;
   const picks = _bulkPlan.filter((r, i) => document.getElementById('bulkOn' + i)?.checked);
   if (!picks.length) { msg.innerHTML = '<div class="msg msg-error">등록할 책을 체크해주세요.</div>'; return; }
-  if (picks.some(r => !r.title.trim() || !r.author.trim())) {
-    msg.innerHTML = '<div class="msg msg-error">도서명과 저자는 비워둘 수 없습니다. 저자가 없는 줄은 체크를 풀거나 채워주세요.</div>'; return;
-  }
-  if (!confirm(`${picks.length}권을 「${cat} ${getCategoryName(cat)}」 분류로 등록합니다. 계속할까요?`)) return;
-  // 보내기 직전에 한 번 더: 같은 청구기호가 이미 있으면 그 줄은 건너뜀
+  if (!confirm(`${picks.length}권을 「${cat} ${getCategoryName(cat)}」 분류로 등록합니다. 문제가 있는 책은 건너뛰고 나머지만 등록합니다. 계속할까요?`)) return;
+  // 보내기 직전에 최신 목록으로 한 번 더 검사: 문제 있는 책만 건너뛰고 나머지는 그대로 등록
   try { adminBooks = await fetchSheet(CONFIG.SHEETS.BOOKS); } catch (e) { /* 캐시 사용 */ }
   bulkMergeRecent();
   const taken = new Set(adminBooks.map(b => String(b['청구기호']).trim()));
-  const clash = picks.filter(r => taken.has(r.callNum));
-  if (clash.length) {
-    msg.innerHTML = `<div class="msg msg-error">⚠️ 청구기호가 이미 사용 중인 줄이 ${clash.length}권 있습니다 (${clash.map(r => esc(r.callNum)).join(', ')}). 다른 곳에서 먼저 등록되었을 수 있으니 '미리보기'를 다시 눌러 번호를 새로 받아 주세요.</div>`;
+  const titles = new Map(), isbns = new Map();
+  adminBooks.forEach(b => {
+    titles.set(bulkNormTitle(b['도서명']), b['청구기호']);
+    const i = String(b['ISBN'] || '').replace(/[^0-9Xx]/g, '');
+    if (i) isbns.set(i, b['청구기호']);
+  });
+  const skipped = [], okList = [], usedCall = new Set();
+  picks.forEach(r => {
+    let why = '';
+    if (!r.title.trim()) why = '도서명 없음';
+    else if (!r.author.trim()) why = '저자 없음';
+    else if (taken.has(r.callNum) || usedCall.has(r.callNum)) why = '청구기호 이미 사용 중 (미리보기를 다시 눌러 번호를 새로 받으세요)';
+    else if (!r.dupTitle && (titles.has(bulkNormTitle(r.title)) || (r.isbn && isbns.has(r.isbn)))) why = '그 사이 같은 책이 등록됨';
+    if (why) skipped.push({ r, why }); else { okList.push(r); usedCall.add(r.callNum); }
+  });
+  if (!okList.length) {
+    msg.innerHTML = '<div class="msg msg-error">등록할 수 있는 책이 없습니다.<br>' +
+      skipped.map(x => `· ${esc(x.r.title || '(제목 없음)')} — ${esc(x.why)}`).join('<br>') + '</div>';
     return;
   }
   _bulkBusy = true;
@@ -202,8 +214,8 @@ async function bulkRun() {
   const loc = document.getElementById('bulkLocation').value.trim();
   const today = localToday().replace(/-/g, '');
   let done = 0, failed = [];
-  for (const r of picks) {
-    msg.innerHTML = `<div class="msg msg-info">등록 중... ${done}/${picks.length}</div>`;
+  for (const r of okList) {
+    msg.innerHTML = `<div class="msg msg-info">등록 중... ${done}/${okList.length}</div>`;
     const data = {
       action: 'addBook',
       청구기호: r.callNum, 분류코드: cat,
@@ -226,9 +238,11 @@ async function bulkRun() {
     await _bulkSleep(500); // 시트에 한 줄씩 차례로 기록되도록 간격을 둡니다
   }
   _bulkBusy = false;
-  msg.innerHTML = failed.length
-    ? `<div class="msg msg-error">${done}권 등록, ${failed.length}권 실패: ${failed.map(r => esc(r.title)).join(', ')}</div>`
-    : `<div class="msg msg-success">✅ ${done}권을 등록했습니다. 잠시 뒤 전체 목록에서 확인하세요. (분류는 아래 '일괄 분류 변경'에서 바꿀 수 있습니다)</div>`;
+  const skipHtml = skipped.length
+    ? `<div class="msg msg-error">건너뛴 책 ${skipped.length}권:<br>` + skipped.map(x => `· ${esc(x.r.title || '(제목 없음)')} — ${esc(x.why)}`).join('<br>') + '</div>' : '';
+  msg.innerHTML = (failed.length
+    ? `<div class="msg msg-error">${done}권 등록, ${failed.length}권 전송 실패: ${failed.map(r => esc(r.title)).join(', ')}</div>`
+    : `<div class="msg msg-success">✅ ${done}권을 등록했습니다. 잠시 뒤 전체 목록에서 확인하세요. (분류는 아래 '일괄 분류 변경'에서 바꿀 수 있습니다)</div>`) + skipHtml;
   document.getElementById('bulkPreview').innerHTML = '';
   document.getElementById('bulkText').value = '';
   _bulkPlan = [];
