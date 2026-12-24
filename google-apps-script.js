@@ -54,11 +54,21 @@ function addBook(data) {
   const sh = getOrCreateSheet(ss, '도서목록', [
     '청구기호','분류코드','도서명','저자','출판사','출판연도','ISBN','구입일','메모','상태','등록일'
   ]);
+  // 같은 청구기호가 이미 있으면 등록하지 않음 (이중 입력 방지)
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const keys = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues() : [];
+    const want = String(data.청구기호).trim();
+    for (let i = 0; i < keys.length; i++) {
+      if (String(keys[i][0]).trim() === want) return error('이미 있는 청구기호: ' + want);
+    }
   sh.appendRow([
     data.청구기호, data.분류코드, data.도서명, data.저자,
     data.출판사||'', data.출판연도||'', data.ISBN||'',
     data.구입일||'', data.메모||'', '대출가능', data.등록일 || today()
   ]);
+  } finally { lock.releaseLock(); }
   return ok('도서 등록 완료');
 }
 

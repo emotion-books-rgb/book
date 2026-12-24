@@ -69,15 +69,20 @@ function parseBulkText(text) {
  */
 function planBulkAdd(rows, cat, books) {
   let serial = bulkMaxSerial(books, cat);
-  const existing = new Map();
-  (books || []).forEach(b => existing.set(bulkNormTitle(b['도서명']), b));
+  const existing = new Map(), byIsbn = new Map();
+  (books || []).forEach(b => {
+    existing.set(bulkNormTitle(b['도서명']), b);
+    const i = String(b['ISBN'] || '').replace(/[^0-9Xx]/g, '');
+    if (i) byIsbn.set(i, b);
+  });
   const seen = new Set();
   return rows.map(r => {
     serial += 1;
     const key = bulkNormTitle(r.title);
-    const dup = existing.get(key) || null;
-    const dupInBatch = seen.has(key);
+    const dup = existing.get(key) || (r.isbn ? byIsbn.get(r.isbn) : null) || null;
+    const dupInBatch = seen.has(key) || (r.isbn && seen.has('isbn:' + r.isbn));
     seen.add(key);
+    if (r.isbn) seen.add('isbn:' + r.isbn);
     return Object.assign({}, r, {
       serial,
       callNum: bulkMakeCallNum(cat, serial, bulkAuthorCode(r.author)),
@@ -103,6 +108,7 @@ function planBulkRecat(selectedBooks, newCat, books) {
 // ── 화면 처리 ─────────────────────────────────────────
 
 let _bulkPlan = [];
+let _recentAdded = [];   // 방금 등록한 책 (구글 시트 내보내기가 늦어도 번호·중복 검사에 반영)
 let _bulkBusy = false;
 const _bulkSleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -118,6 +124,11 @@ function bulkFillCats() {
   });
 }
 
+function bulkMergeRecent() {
+  const have = new Set(adminBooks.map(b => String(b['청구기호']).trim()));
+  _recentAdded.forEach(b => { if (!have.has(String(b['청구기호']).trim())) adminBooks.push(b); });
+}
+
 async function bulkEnsureBooks() {
   if (!adminBooks.length) adminBooks = await fetchSheet(CONFIG.SHEETS.BOOKS);
 }
@@ -130,6 +141,7 @@ async function bulkPreview() {
   if (!rows.length) { msg.innerHTML = '<div class="msg msg-error">등록할 책이 없습니다. 도서명 · 저자 · 출판사 · ISBN 순으로 한 줄에 한 권씩 붙여넣어 주세요.</div>'; return; }
   msg.innerHTML = '<div class="msg msg-info">🔍 기존 도서 확인 중...</div>';
   try { adminBooks = await fetchSheet(CONFIG.SHEETS.BOOKS); } catch (e) { await bulkEnsureBooks().catch(() => {}); }
+  bulkMergeRecent();
   _bulkPlan = planBulkAdd(rows, cat, adminBooks);
   renderBulkPreview();
   msg.innerHTML = '';
@@ -176,6 +188,15 @@ async function bulkRun() {
     msg.innerHTML = '<div class="msg msg-error">도서명과 저자는 비워둘 수 없습니다. 저자가 없는 줄은 체크를 풀거나 채워주세요.</div>'; return;
   }
   if (!confirm(`${picks.length}권을 「${cat} ${getCategoryName(cat)}」 분류로 등록합니다. 계속할까요?`)) return;
+  // 보내기 직전에 한 번 더: 같은 청구기호가 이미 있으면 그 줄은 건너뜀
+  try { adminBooks = await fetchSheet(CONFIG.SHEETS.BOOKS); } catch (e) { /* 캐시 사용 */ }
+  bulkMergeRecent();
+  const taken = new Set(adminBooks.map(b => String(b['청구기호']).trim()));
+  const clash = picks.filter(r => taken.has(r.callNum));
+  if (clash.length) {
+    msg.innerHTML = `<div class="msg msg-error">⚠️ 청구기호가 이미 사용 중인 줄이 ${clash.length}권 있습니다 (${clash.map(r => esc(r.callNum)).join(', ')}). 다른 곳에서 먼저 등록되었을 수 있으니 '미리보기'를 다시 눌러 번호를 새로 받아 주세요.</div>`;
+    return;
+  }
   _bulkBusy = true;
   const btn = document.getElementById('bulkRunBtn'); if (btn) btn.disabled = true;
   const loc = document.getElementById('bulkLocation').value.trim();
@@ -197,8 +218,9 @@ async function bulkRun() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
       });
-      adminBooks.push({ '청구기호': r.callNum, '분류코드': cat, '도서명': r.title.trim(), '저자': r.author.trim(),
-        '출판사': r.publisher.trim(), 'ISBN': r.isbn.trim(), '상태': '대출가능', '진열위치': loc, '부수': '1', '등록일': today });
+      const added = { '청구기호': r.callNum, '분류코드': cat, '도서명': r.title.trim(), '저자': r.author.trim(),
+        '출판사': r.publisher.trim(), 'ISBN': r.isbn.trim(), '상태': '대출가능', '진열위치': loc, '부수': '1', '등록일': today };
+      adminBooks.push(added); _recentAdded.push(added);
       done++;
     } catch (e) { failed.push(r); }
     await _bulkSleep(500); // 시트에 한 줄씩 차례로 기록되도록 간격을 둡니다

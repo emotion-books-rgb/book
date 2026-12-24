@@ -571,6 +571,14 @@ async function addBook() {
         `<div class="msg-error">⚠️ 청구기호 <strong>${callNum}</strong> 가 이미 존재합니다.<br>도서명: ${dup['도서명']} / 저자: ${dup['저자']}</div>`;
       return;
     }
+    // 같은 책(ISBN 또는 도서명)이 이미 있으면 확인
+    const norm = t => String(t || '').replace(/[\s\-·:：()（）\[\]'"“”‘’!?.,]/g, '').toLowerCase();
+    const isbn = document.getElementById('bookIsbn').value.replace(/[^0-9Xx]/g, '');
+    const same = books.find(b => (isbn && String(b['ISBN'] || '').replace(/[^0-9Xx]/g, '') === isbn) || norm(b['도서명']) === norm(title));
+    if (same && !confirm(`같은 책이 이미 있습니다.\n\n${same['청구기호']} · ${same['도서명']} · ${same['저자'] || ''}\n\n한 권 더 들어온 것이라면 '취소'하고 그 책의 부수를 늘려 주세요.\n그래도 새로 등록할까요?`)) {
+      document.getElementById('addBookMsg').innerHTML = '';
+      return;
+    }
   } catch (e) { /* 중복체크 실패시 그냥 진행 */ }
 
   const btn = document.getElementById('addBookBtn');
