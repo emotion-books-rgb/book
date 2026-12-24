@@ -463,6 +463,8 @@
     const kws = t.keywords || [];
     return all.filter(b => {
       if (!b['도서명']) return false;
+      const tm = String(b['테마'] || '').split(',').map(x => x.trim());
+      if (t.month && tm.includes(t.month)) return true;   // 관리자에서 지정한 책
       if (ids.includes(String(b['번호']))) return true;
       return kws.some(k => k && b['도서명'].includes(k));
     });

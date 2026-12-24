@@ -283,7 +283,79 @@ async function recatRun() {
   renderRecatList();
 }
 
+// ── 이달의 테마 도서 지정 ──
+let _themeOrig = {};   // 청구기호 → 처음 상태(체크 여부), 저장 시 변경분만 보냅니다
+
+function themeHas(b, month) {
+  return String(b['테마'] || '').split(',').map(x => x.trim()).includes(month);
+}
+
+function renderThemeList() {
+  const box = document.getElementById('themeList');
+  const monthEl = document.getElementById('themeMonth');
+  if (!box || !monthEl) return;
+  if (!monthEl.value) {
+    const d = new Date();
+    monthEl.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+  const month = monthEl.value;
+  const q = (document.getElementById('themeSearch')?.value || '').trim().toLowerCase();
+  if (!adminBooks.length) { box.innerHTML = '<div style="padding:12px;color:#888;">불러오는 중...</div>'; return; }
+  // 화면에 이미 체크해 둔 상태는 검색을 바꿔도 유지
+  const prevMonth = box.dataset.month;
+  const keep = {};
+  document.querySelectorAll('.theme-chk').forEach(c => { keep[c.value] = c.checked; });
+  _themeOrig = {};
+  adminBooks.forEach(b => { _themeOrig[String(b['청구기호']).trim()] = themeHas(b, month); });
+  const list = adminBooks.filter(b => !q || [b['도서명'], b['저자'], b['청구기호']].join(' ').toLowerCase().includes(q));
+  box.innerHTML = `<div class="table-wrap" style="max-height:360px;overflow:auto;"><table><thead><tr>
+    <th style="width:36px;"></th><th>청구기호</th><th>도서명</th><th>저자</th></tr></thead><tbody>` +
+    list.map(b => {
+      const k = String(b['청구기호']).trim();
+      const on = (k in keep && prevMonth === month) ? keep[k] : _themeOrig[k];
+      return `<tr><td><input type="checkbox" class="theme-chk" value="${esc(k)}" ${on ? 'checked' : ''}></td>
+        <td style="white-space:nowrap;">${esc(k)}</td><td>${esc(b['도서명'])}</td><td>${esc(b['저자'])}</td></tr>`;
+    }).join('') + '</tbody></table></div>';
+  box.dataset.month = month;
+}
+
+async function themeSave() {
+  if (_bulkBusy) return;
+  const msg = document.getElementById('themeMsg');
+  const month = document.getElementById('themeMonth').value;
+  if (!month) { msg.innerHTML = '<div class="msg msg-error">테마 월을 선택해주세요.</div>'; return; }
+  const add = [], del = [];
+  document.querySelectorAll('.theme-chk').forEach(c => {
+    const was = !!_themeOrig[c.value];
+    if (c.checked && !was) add.push(c.value);
+    if (!c.checked && was) del.push(c.value);
+  });
+  if (!add.length && !del.length) { msg.innerHTML = '<div class="msg msg-info">바뀐 내용이 없습니다.</div>'; return; }
+  _bulkBusy = true;
+  const btn = document.getElementById('themeSaveBtn'); if (btn) btn.disabled = true;
+  try {
+    await fetch(CONFIG.APPS_SCRIPT_URL, {
+      method: 'POST', mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'setThemeBooks', 월: month, 추가: add, 제거: del })
+    });
+    adminBooks.forEach(b => {
+      const k = String(b['청구기호']).trim();
+      if (add.includes(k) || del.includes(k)) {
+        const cur = String(b['테마'] || '').split(',').map(x => x.trim()).filter(Boolean);
+        b['테마'] = (add.includes(k) ? cur.concat(cur.includes(month) ? [] : [month]) : cur.filter(x => x !== month)).join(',');
+      }
+    });
+    msg.innerHTML = `<div class="msg msg-success">✅ ${month} 테마: ${add.length}권 추가, ${del.length}권 제거했습니다. 테마 페이지에는 몇 분 뒤 반영됩니다.</div>`;
+    renderThemeList();
+  } catch (e) {
+    msg.innerHTML = '<div class="msg msg-error">저장 중 오류가 발생했습니다.</div>';
+  }
+  _bulkBusy = false;
+  if (btn) btn.disabled = false;
+}
+
 function bulkInit() {
   bulkFillCats();
-  bulkEnsureBooks().then(renderRecatList).catch(() => {});
+  bulkEnsureBooks().then(() => { renderRecatList(); renderThemeList(); }).catch(() => {});
 }

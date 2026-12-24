@@ -16,6 +16,7 @@ function doPost(e) {
     if (action === 'returnBook') return returnBook(data);
     if (action === 'updateBook') return updateBook(data);
     if (action === 'addReview') return addReview(data);
+    if (action === 'setThemeBooks') return setThemeBooks(data);
     return ok('unknown action');
   } catch (err) {
     return error(err.toString());
@@ -89,6 +90,41 @@ function updateBook(data) {
     }
   }
   return error('해당 청구기호를 찾을 수 없습니다: ' + data.청구기호);
+}
+
+// ── 이달의 테마 도서 지정 ──
+// data: { 월:'2027-01', 추가:['성/001/김',...], 제거:['신/002/이',...] }
+// 도서목록 시트의 '테마' 열(없으면 만듭니다)에 월을 쉼표로 이어 적습니다.
+function setThemeBooks(data) {
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const sh = ss.getSheetByName('도서목록');
+  if (!sh) return error('도서목록 시트 없음');
+  const month = String(data.월 || '').trim();
+  if (!/^\d{4}-\d{2}$/.test(month)) return error('월 형식 오류: ' + month);
+  let col = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].indexOf('테마') + 1;
+  if (col === 0) {
+    col = sh.getLastColumn() + 1;
+    sh.getRange(1, col).setValue('테마');
+  }
+  const add = (data.추가 || []).map(function (v) { return String(v).trim(); });
+  const del = (data.제거 || []).map(function (v) { return String(v).trim(); });
+  const rows = sh.getDataRange().getValues();
+  let changed = 0;
+  for (let i = 1; i < rows.length; i++) {
+    const key = String(rows[i][0]).trim();
+    const isAdd = add.indexOf(key) >= 0, isDel = del.indexOf(key) >= 0;
+    if (!isAdd && !isDel) continue;
+    const cur = String(rows[i][col - 1] || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+    const has = cur.indexOf(month) >= 0;
+    let next = cur;
+    if (isAdd && !has) next = cur.concat([month]);
+    if (isDel && has) next = cur.filter(function (x) { return x !== month; });
+    if (next.length !== cur.length) {
+      sh.getRange(i + 1, col).setValue(next.join(','));
+      changed++;
+    }
+  }
+  return ok('테마 도서 ' + changed + '권 변경');
 }
 
 // ── 대출 신청 ──
