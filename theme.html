@@ -57,7 +57,9 @@
     .th-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .th-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .th-book-title { font-size: 1rem; font-weight: 800; color: var(--text); line-height: 1.4; margin-bottom: 4px; }
-    .th-meta { font-size: .8rem; color: var(--text-muted); margin-bottom: 8px; }
+    .th-meta { font-size: .8rem; color: var(--text-muted); margin-bottom: 6px; }
+    .th-loc { font-size: .78rem; font-weight: 600; color: var(--navy); margin-bottom: 8px; }
+    .th-loc.none { font-weight: 400; color: #aab; }
     .th-desc {
       font-size: .84rem; color: #555; line-height: 1.6; margin-bottom: 12px;
       display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
@@ -486,13 +488,16 @@
   // ===== 렌더링 =====
   function cardHtml(b, idx) {
     const avail = (b['상태'] || '') === '대출가능';
-    const catName = CAT_MAP[b['분류']] || b['분류'] || '';
+    const catCode = b['분류코드'] || b['분류'] || '';
+    const catName = CAT_MAP[catCode] || catCode;
+    const loc = (b['진열위치'] || '').trim();
     const meta = [b['저자'], b['출판사'], b['출판연도']].filter(Boolean).map(esc).join(' · ');
     return `
       <div class="th-cover" id="thCover-${idx}"></div>
       <div class="th-info">
         <div class="th-book-title">${esc(b['도서명'])}</div>
         <div class="th-meta">${meta}</div>
+        <div class="th-loc ${loc ? '' : 'none'}">📍 ${loc ? '진열위치 ' + esc(loc) : '진열위치 미등록'}</div>
         <div class="th-desc" id="thDesc-${idx}"></div>
         <div class="th-foot">
           ${catName ? `<span class="th-tag">${esc(catName)}</span>` : ''}
