@@ -21,6 +21,8 @@
 //  sermonMax     : 재생목록에서 보여줄 영상 수 (없으면 3)
 //  sermons       : 영상을 하나씩 고를 때: [{ url: '유튜브 주소 또는 영상 ID', title: '설교 제목' }, ...]
 //                  (sermonPlaylist 와 sermons 는 함께 써도 됩니다)
+//  photo    : 테마 상단 사진 (저장소 images/ 폴더에 올린 파일 경로, 예: 'images/theme-2027-02.jpg')
+//  photoCaption : 사진 아래 작은 설명 (선택)
 //  ids      : 추천 도서의 '번호' (도서목록 시트의 번호 칸 값)
 //  keywords : 도서명에 이 단어가 들어간 책도 함께 추천 (없으면 [])
 //
@@ -36,6 +38,8 @@ const THEMES = [
     subtitle: '유월절부터 성탄절까지, 절기 속에 담긴 구원의 이야기를 만나보세요.',
     scripture: '',
     intro: '',
+    photo: 'images/theme-2027-01.jpg',        // 상단에 보여줄 북큐레이션 사진 (없으면 '')
+    photoCaption: '서대문교회 도서관 북큐레이션 · 절기',
     sermonTitle: '📺 절기 설교 영상',
     sermonIntro: '절기에 담긴 구원의 이야기를 설교 영상으로도 만나보세요.',
     sermonPlaylist: 'https://www.youtube.com/playlist?list=PLCFqocQFT6oM',   // 서대문교회방송 '절기 설교'

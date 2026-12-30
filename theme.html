@@ -32,6 +32,48 @@
       white-space: pre-line;
     }
 
+
+    /* 상단 북큐레이션 사진: 히어로 아래쪽에 걸쳐 액자처럼 */
+    .hero.has-photo { padding-bottom: 76px; }
+    .th-photo {
+      position: relative; z-index: 2;
+      max-width: 980px; margin: -56px auto 8px; padding: 0 16px;
+    }
+    .th-photo-btn {
+      display: block; width: 100%; padding: 0; border: 0; cursor: zoom-in;
+      position: relative; overflow: hidden; border-radius: 18px;
+      border: 4px solid #fff; background: #1c2540;
+      box-shadow: 0 14px 36px rgba(26,39,68,.28);
+    }
+    .th-photo-btn img { display: block; width: 100%; aspect-ratio: 16 / 8.2; object-fit: cover; object-position: center 40%; }
+    .th-photo-cap {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      padding: 34px 18px 12px; text-align: left;
+      color: #fff; font-size: .8rem; font-weight: 700; letter-spacing: .2px;
+      background: linear-gradient(to top, rgba(13,22,48,.78), rgba(13,22,48,0));
+    }
+    .th-photo-zoom {
+      position: absolute; right: 12px; top: 12px;
+      background: rgba(13,22,48,.62); color: #fff; font-size: .72rem; font-weight: 700;
+      padding: 5px 10px; border-radius: 14px;
+    }
+    #thPhotoModal {
+      display: none; position: fixed; inset: 0; z-index: 400;
+      background: rgba(8,12,28,.92); align-items: center; justify-content: center; padding: 16px;
+    }
+    #thPhotoModal.open { display: flex; }
+    #thPhotoModal img { max-width: 100%; max-height: 100%; border-radius: 8px; }
+    #thPhotoModal .th-photo-x {
+      position: absolute; top: 14px; right: 16px; width: 40px; height: 40px;
+      border: 0; border-radius: 50%; background: rgba(255,255,255,.18); color: #fff; font-size: 1.2rem; cursor: pointer;
+    }
+    @media (max-width: 600px) {
+      .hero.has-photo { padding-bottom: 56px; }
+      .th-photo { margin-top: -40px; padding: 0 10px; }
+      .th-photo-btn { border-width: 3px; border-radius: 14px; }
+      .th-photo-btn img { aspect-ratio: 16 / 10; }
+    }
+
     .th-sec-head { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
     .th-sec-head h2 { font-size: 1.05rem; font-weight: 800; color: var(--navy); margin: 0; }
     .th-count {
@@ -233,6 +275,13 @@
   </div>
 </div>
 
+<!-- 테마 상단 북큐레이션 사진 (theme.js 의 photo 가 있을 때만 표시) -->
+<div class="th-photo" id="thPhoto" style="display:none"></div>
+<div id="thPhotoModal" onclick="closePhoto()" role="dialog" aria-label="사진 크게 보기">
+  <button class="th-photo-x" aria-label="닫기" onclick="closePhoto()">✕</button>
+  <img id="thPhotoBig" alt="북큐레이션 사진">
+</div>
+
 <main>
   <div class="th-sec-head">
     <h2>📚 이달의 추천 도서</h2>
@@ -362,7 +411,34 @@
       ${t.intro ? `<p class="th-intro">${esc(t.intro)}</p>` : ''}`;
     // 교제 연결 문구: 테마에 있으면 그 문구, 없으면 HTML에 적힌 기본 문구
     if (t.fellowship) document.getElementById('thFellowText').textContent = t.fellowship;
+    renderPhoto(t);
   }
+
+  // ===== 상단 북큐레이션 사진 =====
+  function safeImgPath(p) {
+    p = String(p || '').trim();
+    return /^[\w\-\/]+\.(jpe?g|png|webp)$/i.test(p) && !p.includes('..') ? p : '';
+  }
+  function renderPhoto(t) {
+    const box = document.getElementById('thPhoto');
+    const hero = document.querySelector('.hero');
+    const src = safeImgPath(t.photo);
+    if (!src) { box.style.display = 'none'; hero.classList.remove('has-photo'); return; }
+    box.innerHTML = `
+      <button class="th-photo-btn" type="button" onclick="openPhoto('${src}')" aria-label="사진 크게 보기">
+        <img src="${src}" alt="${esc(t.photoCaption || '북큐레이션 사진')}" onerror="document.getElementById('thPhoto').style.display='none';document.querySelector('.hero').classList.remove('has-photo')">
+        <span class="th-photo-zoom">🔍 크게 보기</span>
+        ${t.photoCaption ? `<span class="th-photo-cap">📚 ${esc(t.photoCaption)}</span>` : ''}
+      </button>`;
+    box.style.display = '';
+    hero.classList.add('has-photo');
+  }
+  function openPhoto(src) {
+    document.getElementById('thPhotoBig').src = src;
+    document.getElementById('thPhotoModal').classList.add('open');
+  }
+  function closePhoto() { document.getElementById('thPhotoModal').classList.remove('open'); }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closePhoto(); });
 
   // ===== 설교 영상 (유튜브 재생목록 / 개별 영상) =====
   // 유튜브 주소·ID에서 영상/재생목록 ID만 안전하게 뽑는다 (그 외 문자는 버린다).
