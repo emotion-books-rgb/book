@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>서대문교회 도서관</title>
-  <link rel="stylesheet" href="style.css?v=202612131150">
+  <link rel="stylesheet" href="style.css?v=202612310100">
   <style>
     /* ===== 모달: class 방식만 사용 ===== */
     #loanModal {
@@ -111,7 +111,8 @@
       <a href="index.html" class="active">홈</a>
       <a href="newbooks.html">신간</a>
       <a href="theme.html">이달의 테마</a>
-      <a href="mybooks.html">내 대출</a>
+      <a href="reviews.html">독자 후기</a>
+      <a href="mybooks.html">도서대출현황</a>
       <a href="books/index.html">도서 신청</a>
       <a href="books/status.html">신청 현황</a>
       <a href="https://schurch.kr" target="_blank">교회 홈</a>
@@ -157,7 +158,7 @@
   <div id="reviewSection">
     <div class="sec-head">
       <h2>독자추천도서</h2>
-      <a class="rcn-write" href="mybooks.html?review=1">✍️ 후기 남기기</a>
+      <a class="rcn-write" href="reviews.html?review=1">✍️ 후기 남기기</a>
     </div>
     <div id="reviewList" class="review-grid"></div>
     <hr class="sec-divider">
@@ -218,7 +219,7 @@
 </div>
 
 <script src="config.js"></script>
-<script src="app.js?v=202612131150"></script>
+<script src="app.js?v=202612310100"></script>
 <script>
   // 오버레이 클릭 시 닫기
   document.getElementById('loanModal').addEventListener('click', function(e) {
@@ -276,7 +277,8 @@ document.addEventListener('click',e=>{if(!e.target.closest('header'))toggleMenu(
   <a href="index.html" class="active"><span class="ti">🏠</span><span class="tl">홈</span></a>
   <a href="newbooks.html"><span class="ti">🆕</span><span class="tl">신간</span></a>
   <a href="theme.html"><span class="ti">🌟</span><span class="tl">이달 테마</span></a>
-  <a href="mybooks.html"><span class="ti">📖</span><span class="tl">내 대출</span></a>
+  <a href="reviews.html"><span class="ti">💬</span><span class="tl">후기</span></a>
+  <a href="mybooks.html"><span class="ti">📖</span><span class="tl">도서대출</span></a>
   <a href="books/index.html"><span class="ti">✍️</span><span class="tl">도서 신청</span></a>
   <a href="books/status.html"><span class="ti">📋</span><span class="tl">신청 현황</span></a>
 </nav>

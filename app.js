@@ -333,7 +333,7 @@ async function submitLoan() {
   }
 }
 
-// ===== 내 대출현황 (mybooks.html) =====
+// ===== 도서대출현황 (mybooks.html) =====
 async function searchMyBooks() {
   const phone = document.getElementById('searchPhone').value.trim();
   if (!phone) return alert('연락처를 입력해주세요.');
@@ -348,7 +348,7 @@ async function searchMyBooks() {
     }
     const active = mine.filter(r => r['상태'] === '대출중' || r['상태'] === '대출신청');
     const history = mine.filter(r => r['상태'] === '반납완료');
-    const overdue = active.filter(r => daysLeft(r['반납예정일']) < 0);
+    const overdue = active.filter(r => r['상태'] === '대출중' && daysLeft(r['반납예정일']) < 0);
 
     document.getElementById('myLoanCount').textContent = active.length;
     document.getElementById('myOverdueCount').textContent = overdue.length;
@@ -359,8 +359,9 @@ async function searchMyBooks() {
     if (activeBody) {
       activeBody.innerHTML = active.length ? active.map(r => {
         const days = daysLeft(r['반납예정일']);
-        const overdueCls = days !== null && days < 0 ? 'color:#e74c3c;font-weight:600' : '';
-        const dueText = days !== null ? (days < 0 ? `${Math.abs(days)}일 연체` : `${days}일 남음`) : '-';
+        const overdueCls = r['상태'] !== '대출신청' && days !== null && days < 0 ? 'color:#e74c3c;font-weight:600' : '';
+        const requested = r['상태'] === '대출신청';   // 아직 책을 받기 전
+        const dueText = requested ? '신청 접수 (수령 전)' : (days !== null ? (days < 0 ? `${Math.abs(days)}일 연체` : `${days}일 남음`) : '-');
         return `<tr>
           <td>${r['도서명'] || '-'}</td>
           <td style="font-family:monospace">${r['청구기호'] || '-'}</td>

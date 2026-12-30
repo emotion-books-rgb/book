@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>독자 후기 - 서대문교회 도서관</title>
+  <link rel="stylesheet" href="style.css?v=202612310100">
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+    <a class="logo" href="index.html">📚 서대문교회 도서관</a>
+    <a class="church-link" href="https://schurch.kr" target="_blank">교회 홈</a>
+    <nav id="mainNav">
+      <a href="index.html">홈</a>
+      <a href="newbooks.html">신간</a>
+      <a href="theme.html">이달의 테마</a>
+      <a class="active" href="reviews.html">독자 후기</a>
+      <a href="mybooks.html">도서대출현황</a>
+      <a href="books/index.html">도서 신청</a>
+      <a href="books/status.html">신청 현황</a>
+      <a href="https://schurch.kr" target="_blank">교회 홈</a>
+    </nav>
+    </div>
+  </header>
+
+  <div class="hero">
+    <h1>✍️ 독자 후기</h1>
+    <p>읽은 책의 은혜를 함께 나눠 주세요</p>
+  </div>
+
+  <main>
+    <div class="review-section" id="reviewSectionBox">
+      <div class="review-header">
+        <h2>✍️ 독자 후기</h2>
+        <button class="btn-review-write" onclick="toggleReviewForm()">후기 작성</button>
+      </div>
+
+      <div id="reviewForm" style="display:none;" class="review-form-box">
+        <div class="form-row">
+          <div class="form-group">
+            <label>이름 <span class="required">*</span></label>
+            <input type="text" id="reviewName" placeholder="홍길동">
+          </div>
+          <div class="form-group">
+            <label>도서명 <span class="required">*</span></label>
+            <input type="text" id="reviewBook" placeholder="읽은 책 제목 (입력하면 목록이 나와요)" list="reviewBookList" autocomplete="off">
+            <datalist id="reviewBookList"></datalist>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>별점</label>
+          <div class="star-rating" id="starRating">
+            <span onclick="setRating(1)">★</span>
+            <span onclick="setRating(2)">★</span>
+            <span onclick="setRating(3)">★</span>
+            <span onclick="setRating(4)">★</span>
+            <span onclick="setRating(5)">★</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>후기 <span class="required">*</span></label>
+          <textarea id="reviewText" rows="3" placeholder="책을 읽고 느낀 점을 자유롭게 써주세요."></textarea>
+        </div>
+        <div id="reviewMsg"></div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn btn-primary" onclick="submitReview()" id="reviewSubmitBtn">등록</button>
+          <button class="btn btn-secondary" onclick="toggleReviewForm()">취소</button>
+        </div>
+      </div>
+
+      <div id="reviewList" class="review-list">
+        <div class="loading">후기를 불러오는 중...</div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>서대문교회 도서관 | 반납 문의: 김남우 형제</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js?v=202612310100"></script>
+  <script>
+    loadReviews();
+    // 홈·이달의 테마에서 '후기 남기기'로 넘어오면 작성 칸을 바로 연다 (?review=1&book=도서명)
+    (function () {
+      const q = new URLSearchParams(location.search);
+      if (q.get('review') !== '1') return;
+      toggleReviewForm();
+      const b = q.get('book');
+      if (b) document.getElementById('reviewBook').value = b;
+      document.getElementById('reviewSectionBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    })();
+  </script>
+<script>
+function toggleMenu(force){
+  const n=document.getElementById('mainNav'),b=document.getElementById('menuToggle');
+  const open=typeof force==='boolean'?force:!n.classList.contains('open');
+  n.classList.toggle('open',open);
+  b.textContent=open?'✕':'☰';
+  b.setAttribute('aria-expanded',open);
+}
+document.addEventListener('click',e=>{if(!e.target.closest('header'))toggleMenu(false);});
+</script>
+<nav class="bottom-nav" aria-label="하단 메뉴">
+  <a href="index.html"><span class="ti">🏠</span><span class="tl">홈</span></a>
+  <a href="newbooks.html"><span class="ti">🆕</span><span class="tl">신간</span></a>
+  <a href="theme.html"><span class="ti">🌟</span><span class="tl">이달 테마</span></a>
+  <a href="reviews.html" class="active"><span class="ti">💬</span><span class="tl">후기</span></a>
+  <a href="mybooks.html"><span class="ti">📖</span><span class="tl">도서대출</span></a>
+  <a href="books/index.html"><span class="ti">✍️</span><span class="tl">도서 신청</span></a>
+  <a href="books/status.html"><span class="ti">📋</span><span class="tl">신청 현황</span></a>
+</nav>
+</body>
+</html>

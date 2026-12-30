@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>내 대출현황 - 서대문교회 도서관</title>
-  <link rel="stylesheet" href="style.css?v=202612131150">
+  <title>도서대출현황 - 서대문교회 도서관</title>
+  <link rel="stylesheet" href="style.css?v=202612310100">
 </head>
 <body>
   <header>
@@ -15,7 +15,8 @@
       <a href="index.html">홈</a>
       <a href="newbooks.html">신간</a>
       <a href="theme.html">이달의 테마</a>
-      <a href="mybooks.html" class="active">내 대출</a>
+      <a href="reviews.html">독자 후기</a>
+      <a href="mybooks.html" class="active">도서대출현황</a>
       <a href="books/index.html">도서 신청</a>
       <a href="books/status.html">신청 현황</a>
       <a href="https://schurch.kr" target="_blank">교회 홈</a>
@@ -24,13 +25,13 @@
   </header>
 
   <div class="hero">
-    <h1>내 대출현황</h1>
-    <p>연락처로 대출 중인 도서를 확인하세요</p>
+    <h1>도서대출현황</h1>
+    <p>내가 신청하거나 빌린 책을 연락처로 확인합니다. 입력한 연락처의 기록만 보입니다.</p>
   </div>
 
   <main>
     <div class="card" style="max-width:480px;">
-      <h2>대출 조회</h2>
+      <h2>내 도서대출 조회</h2>
       <div class="form-group">
         <label>연락처 <span class="required">*</span></label>
         <input type="tel" id="searchPhone" placeholder="010-0000-0000" onkeydown="if(event.key==='Enter') searchMyBooks()">
@@ -42,7 +43,7 @@
       <div class="stats-row" style="margin-top:20px;">
         <div class="stat-card">
           <div class="stat-num" id="myLoanCount">0</div>
-          <div class="stat-label">대출 중</div>
+          <div class="stat-label">빌린 책</div>
         </div>
         <div class="stat-card">
           <div class="stat-num" id="myOverdueCount">0</div>
@@ -55,7 +56,7 @@
       </div>
 
       <div class="card">
-        <h2>대출 중인 도서</h2>
+        <h2>내가 빌린 책</h2>
         <div class="table-wrap">
           <table id="activeLoansTable">
             <thead>
@@ -68,14 +69,14 @@
               </tr>
             </thead>
             <tbody id="activeLoansBody">
-              <tr><td colspan="5" class="empty">대출 중인 도서가 없습니다.</td></tr>
+              <tr><td colspan="5" class="empty">지금 빌린 책이 없습니다.</td></tr>
             </tbody>
           </table>
         </div>
       </div>
 
       <div class="card">
-        <h2>대출 이력</h2>
+        <h2>지난 대출 기록</h2>
         <div class="table-wrap">
           <table id="historyTable">
             <thead>
@@ -86,7 +87,7 @@
               </tr>
             </thead>
             <tbody id="historyBody">
-              <tr><td colspan="3" class="empty">대출 이력이 없습니다.</td></tr>
+              <tr><td colspan="3" class="empty">지난 대출 기록이 없습니다.</td></tr>
             </tbody>
           </table>
         </div>
@@ -94,73 +95,16 @@
     </div>
 
     <div id="notFoundMsg" class="hidden msg-error" style="max-width:480px; margin-top:16px;">
-      해당 연락처로 조회된 대출 기록이 없습니다.
+      입력하신 연락처로 신청하거나 빌린 기록이 없습니다. 번호를 다시 확인해 주세요.
     </div>
   </main>
-
-    <!-- 독자후기 -->
-    <div class="review-section" id="reviewSectionBox">
-      <div class="review-header">
-        <h2>✍️ 독자 후기</h2>
-        <button class="btn-review-write" onclick="toggleReviewForm()">후기 작성</button>
-      </div>
-
-      <div id="reviewForm" style="display:none;" class="review-form-box">
-        <div class="form-row">
-          <div class="form-group">
-            <label>이름 <span class="required">*</span></label>
-            <input type="text" id="reviewName" placeholder="홍길동">
-          </div>
-          <div class="form-group">
-            <label>도서명 <span class="required">*</span></label>
-            <input type="text" id="reviewBook" placeholder="읽은 책 제목 (입력하면 목록이 나와요)" list="reviewBookList" autocomplete="off">
-            <datalist id="reviewBookList"></datalist>
-          </div>
-        </div>
-        <div class="form-group">
-          <label>별점</label>
-          <div class="star-rating" id="starRating">
-            <span onclick="setRating(1)">★</span>
-            <span onclick="setRating(2)">★</span>
-            <span onclick="setRating(3)">★</span>
-            <span onclick="setRating(4)">★</span>
-            <span onclick="setRating(5)">★</span>
-          </div>
-        </div>
-        <div class="form-group">
-          <label>후기 <span class="required">*</span></label>
-          <textarea id="reviewText" rows="3" placeholder="책을 읽고 느낀 점을 자유롭게 써주세요."></textarea>
-        </div>
-        <div id="reviewMsg"></div>
-        <div style="display:flex; gap:10px;">
-          <button class="btn btn-primary" onclick="submitReview()" id="reviewSubmitBtn">등록</button>
-          <button class="btn btn-secondary" onclick="toggleReviewForm()">취소</button>
-        </div>
-      </div>
-
-      <div id="reviewList" class="review-list">
-        <div class="loading">후기를 불러오는 중...</div>
-      </div>
-    </div>
 
   <footer>
     <p>서대문교회 도서관 | 반납 문의: 김남우 형제</p>
   </footer>
 
   <script src="config.js"></script>
-  <script src="app.js?v=202612131150"></script>
-  <script>
-    loadReviews();
-    // 홈·이달의 테마에서 '후기 남기기'로 넘어오면 작성 칸을 바로 연다 (?review=1&book=도서명)
-    (function () {
-      const q = new URLSearchParams(location.search);
-      if (q.get('review') !== '1') return;
-      toggleReviewForm();
-      const b = q.get('book');
-      if (b) document.getElementById('reviewBook').value = b;
-      document.getElementById('reviewSectionBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    })();
-  </script>
+  <script src="app.js?v=202612310100"></script>
 <script>
 function toggleMenu(force){
   const n=document.getElementById('mainNav'),b=document.getElementById('menuToggle');
@@ -175,7 +119,8 @@ document.addEventListener('click',e=>{if(!e.target.closest('header'))toggleMenu(
   <a href="index.html"><span class="ti">🏠</span><span class="tl">홈</span></a>
   <a href="newbooks.html"><span class="ti">🆕</span><span class="tl">신간</span></a>
   <a href="theme.html"><span class="ti">🌟</span><span class="tl">이달 테마</span></a>
-  <a href="mybooks.html" class="active"><span class="ti">📖</span><span class="tl">내 대출</span></a>
+  <a href="reviews.html"><span class="ti">💬</span><span class="tl">후기</span></a>
+  <a href="mybooks.html" class="active"><span class="ti">📖</span><span class="tl">도서대출</span></a>
   <a href="books/index.html"><span class="ti">✍️</span><span class="tl">도서 신청</span></a>
   <a href="books/status.html"><span class="ti">📋</span><span class="tl">신청 현황</span></a>
 </nav>
