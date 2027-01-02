@@ -521,3 +521,7 @@ footer strong { color: var(--gold); }
   .bottom-nav a { font-size: .64rem; padding-left: 0; padding-right: 0; white-space: nowrap; }
   .bottom-nav .ti { font-size: 1.15rem; }
 }
+
+/* 도서대출현황 상단 도서관 현황 3칸 (폰에서도 한 줄) */
+#libStats { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 600px) { #libStats { grid-template-columns: repeat(3, 1fr); gap: 8px; } #libStats .stat-card { padding: 14px 6px; } }
